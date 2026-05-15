@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<title>00: OPS SHARP — v2 (Vilgain Commercial Ops Dashboard)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+:root{--bg:#f5f6f8;--bg-card:#fff;--header-bg:#3d4555;--header-text:#fff;--border:#e2e5ea;--text:#1a1d24;--text-dim:#6b7280;--text-muted:#9ca3af;--positive:#0e9f6e;--positive-bg:#def7ec;--negative:#e02424;--negative-bg:#fde8e8;--warning:#c27803;--warning-bg:#fef3c7;--accent:#4f46e5;--accent-bg:#eef2ff;--row-hover:#f9fafb;--gap:10px;--radius:6px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.4;font-size:12px}
+.dash{max-width:1850px;margin:0 auto;padding:14px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px}
+.top-bar h1{font-size:17px;font-weight:700}.top-bar h1 span{color:var(--accent)}
+.top-bar .meta{font-size:11px;color:var(--text-dim);margin-top:2px}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctrl label{font-size:10px;color:var(--text-dim);text-transform:uppercase;font-weight:600}
+.ctrl select{padding:5px 10px;border-radius:4px;border:1px solid var(--border);background:#fff;font-size:12px;color:var(--text);cursor:pointer}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:12px;overflow-x:auto}
+.tab{padding:9px 18px;font-size:13px;font-weight:500;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s}
+.tab:hover{color:var(--text)}.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab.new{position:relative}
+.tab.new::after{content:'NEW';position:absolute;top:2px;right:2px;font-size:8px;background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px;font-weight:700}
+.tc{display:none}.tc.active{display:block}
+.subtabs{display:flex;gap:0;margin-bottom:10px;font-size:11px}
+.subtab{padding:6px 14px;font-size:12px;font-weight:500;color:var(--text-dim);cursor:pointer;border:1px solid var(--border);background:#fff}
+.subtab:first-child{border-radius:4px 0 0 4px}.subtab:last-child{border-radius:0 4px 4px 0}
+.subtab.active{color:var(--accent);background:var(--accent-bg);border-color:var(--accent);font-weight:600}
+.tw{background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);overflow-x:auto;overflow-y:visible;margin-bottom:var(--gap);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.tw h3{font-size:13px;font-weight:600;padding:10px 14px;color:var(--text);background:#fafbfc;border-bottom:1px solid var(--border);position:sticky;left:0;z-index:5}
+/* Main Overview: scrollable internal table with pinned headers */
+#t-ov .tw{max-height:calc(100vh - 200px);overflow:auto}
+.st{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.st thead th{background:var(--header-bg);color:var(--header-text);padding:7px 10px;text-align:left;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;position:sticky;top:0;z-index:10;box-shadow:0 2px 4px rgba(0,0,0,.05)}
+/* Visual separator between Main Overview metrics — line extends across ALL columns */
+#t-ov .st tbody tr:has(> td.mn) > td{border-top:2px solid var(--text-dim);background:#f8f9fb;padding-top:8px;padding-bottom:8px;font-weight:600}
+#t-ov .st tbody tr:has(> td.mn) > td.mn{font-weight:700}
+.st thead th.num{text-align:right}
+.st tbody td{padding:5px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.st tbody td.num{text-align:right}
+.st tbody td.mn{font-weight:600;color:var(--text);padding-left:14px}
+.st tbody td.sn{padding-left:30px;color:var(--text-dim);font-weight:400;font-size:11px}
+.st tbody td.dh{padding-left:22px;font-weight:600;font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.3px;background:#f0f1f4}
+.st tbody tr:hover{background:var(--row-hover)}
+.st tbody tr.sr td{background:var(--header-bg);color:var(--header-text);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:5px 10px}
+.vc{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.vm{font-weight:500}
+.vd{font-size:9.5px;font-weight:600;padding:1px 4px;border-radius:3px}
+.vd.pos{color:var(--positive);background:var(--positive-bg)}
+.vd.neg{color:var(--negative);background:var(--negative-bg)}
+.vd.neu{color:var(--text-dim);background:#f0f1f4}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.flag{margin-right:5px;font-size:13px}
+.cg2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-bottom:var(--gap)}
+.cg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--gap);margin-bottom:var(--gap)}
+.cg4{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap);margin-bottom:var(--gap)}
+.cb{background:var(--bg-card);border-radius:var(--radius);padding:14px;border:1px solid var(--border);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.cb h3{font-size:12px;font-weight:600;margin-bottom:10px;color:var(--text);display:flex;justify-content:space-between}
+.cb h3 .b{font-size:10px;color:var(--text-muted);font-weight:400}
+.cb canvas{max-height:220px}
+.heat-g{background:rgba(14,159,110,.18)}.heat-y{background:rgba(245,158,11,.16)}.heat-r{background:rgba(224,36,36,.15)}
+.note{background:var(--accent-bg);border-left:3px solid var(--accent);padding:8px 12px;font-size:11.5px;color:var(--text);margin-bottom:var(--gap);border-radius:4px}
+.note strong{color:var(--accent)}
+.diff{background:#fef3c7;border-left:3px solid #c27803;padding:8px 12px;font-size:11px;color:#78350f;margin-bottom:var(--gap);border-radius:4px}
+.diff strong{color:#78350f}
+.sec-title{font-size:12px;font-weight:700;margin:14px 0 8px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px}
+.kpi{background:var(--bg-card);border-radius:var(--radius);padding:12px;border:1px solid var(--border)}
+.kpi .lab{font-size:9.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.kpi .val{font-size:18px;font-weight:700;margin-top:3px}
+.kpi .delta{font-size:10.5px;font-weight:600;margin-top:2px}
+.kpi .delta.pos{color:var(--positive)}.kpi .delta.neg{color:var(--negative)}
+.footer{text-align:center;padding:16px;font-size:10px;color:var(--text-muted);margin-top:8px}
+.legend{display:flex;gap:14px;font-size:10px;color:var(--text-dim);margin:8px 0}
+.legend-item{display:flex;align-items:center;gap:4px}
+.legend-box{width:10px;height:10px;border-radius:2px}
+@media(max-width:1100px){.cg2,.cg3,.cg4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="dash">
+<div class="top-bar">
+<div><h1><span>00:</span> OPS SHARP <span style="font-size:11px;color:var(--text-muted);font-weight:400">v2 mockup · Vilgain Commercial Ops</span></h1>
+<div class="meta">Iterace dashboardu 237 · Real data structure · 5 May 2026</div></div>
+<div class="ctrl">
+<label>Country</label>
+<select id="fCountry"><option>All Countries</option><option>🇨🇿 CZ</option><option>🇸🇰 SK</option><option>🇩🇪 DE</option><option>🇬🇧 UK</option><option>🇵🇱 PL</option><option>🇭🇺 HU</option><option>🇨🇭 CH</option><option>🇷🇴 RO</option><option>🇦🇹 AT</option></select>
+<label>Currency</label>
+<select id="fCcy"><option>EUR</option><option>CZK</option></select>
+</div>
+</div>
+
+<div class="tabs">
+<div class="tab active" data-t="ov" onclick="stab('ov')">Main Overview</div>
+<div class="tab" data-t="re" onclick="stab('re')">Retail</div>
+<div class="tab" data-t="mp" onclick="stab('mp')">Marketplaces</div>
+<div class="tab" data-t="lg" onclick="stab('lg')">Logistics</div>
+<div class="tab" data-t="sc" onclick="stab('sc')">Supply Chain</div>
+<div class="tab" data-t="mnf" onclick="stab('mnf')">MNF</div>
+<div class="tab new" data-t="ex" onclick="stab('ex')">Expansion</div>
+</div>
+
+<div class="tc active" id="t-ov"></div>
+<div class="tc" id="t-re"></div>
+<div class="tc" id="t-mp"></div>
+<div class="tc" id="t-lg"></div>
+<div class="tc" id="t-sc"></div>
+<div class="tc" id="t-mnf"></div>
+<div class="tc" id="t-ex"></div>
+
+<div class="footer">VILGAIN OPS SHARP · v2 mockup · Iterace 237 · For executive review</div>
+</div>
+
+<script>
+// ============== CORE DATA ==============
+const STORES=[{id:'NT',n:'Národní třída',c:'#4f46e5',rev:83800},{id:'KA',n:'Karlín',c:'#0ea5e9',rev:71500},{id:'MA',n:'Masarykova',c:'#f59e0b',rev:66900},{id:'OA',n:'Oasis',c:'#22c55e',rev:64500,nw:1},{id:'VA',n:'Vaňkovka',c:'#ef4444',rev:61800},{id:'NK',n:'Nová Karolina',c:'#10b981',rev:54200},{id:'IP',n:'I.P. Pavlova',c:'#8b5cf6',rev:52600},{id:'SM',n:'Smetanova',c:'#ec4899',rev:24400}];
+const MARKETPLACES=[{id:'tk_uk',n:'Tiktok.uk',f:'🇬🇧',c:'#000',rev:284880,nw:1},{id:'as_de',n:'seller_amazon.de',f:'🇩🇪',c:'#ff9900',rev:21400},{id:'av_de',n:'vendor_amazon.de',f:'🇩🇪',c:'#ffaa00',rev:20300},{id:'av_uk',n:'vendor_amazon.co.uk',f:'🇬🇧',c:'#ffbb33',rev:20000},{id:'all_pl',n:'Allegro.pl',f:'🇵🇱',c:'#ff5a00',rev:8990},{id:'kau_de',n:'Kaufland.de',f:'🇩🇪',c:'#e10915',rev:0},{id:'as_fr',n:'seller_amazon.fr',f:'🇫🇷',c:'#fa6900',rev:0},{id:'as_uk',n:'seller_amazon.co.uk',f:'🇬🇧',c:'#0066cc',rev:0},{id:'as_it',n:'seller_amazon.it',f:'🇮🇹',c:'#009246',rev:0}];
+const COUNTRIES=[{id:'CZ',n:'CZ',f:'🇨🇿',c:'#4f46e5',ord:11000},{id:'SK',n:'SK',f:'🇸🇰',c:'#0ea5e9',ord:3900},{id:'DE',n:'DE',f:'🇩🇪',c:'#10b981',ord:1500},{id:'UK',n:'UK',f:'🇬🇧',c:'#000',ord:1100},{id:'PL',n:'PL',f:'🇵🇱',c:'#dc143c',ord:813},{id:'HU',n:'HU',f:'🇭🇺',c:'#436f4d',ord:680,nw:1},{id:'CH',n:'CH',f:'🇨🇭',c:'#ed2939',ord:340,nw:1},{id:'RO',n:'RO',f:'🇷🇴',c:'#002b7f',ord:664},{id:'AT',n:'AT',f:'🇦🇹',c:'#a51e36',ord:272}];
+const WAREHOUSES=[{id:'LIS',n:'Líšeň',c:'#4f46e5',orders:148000,country:'CZ'},{id:'KOZ',n:'Kozomín',c:'#0ea5e9',orders:78000,country:'CZ'},{id:'NC',n:'New Castle',c:'#10b981',orders:22500,country:'UK'}];
+const SC_DIMS={prodGroup:{l:'Product Group',items:[{id:'A',n:'Product Group A',c:'#4f46e5'},{id:'B+',n:'Product Group B+',c:'#0ea5e9'},{id:'B-',n:'Product Group B-',c:'#f59e0b'},{id:'C',n:'Product Group C',c:'#ef4444'}]},producer:{l:'Producer',items:[{id:'VMNF',n:'Vilgain MNF Products',c:'#4f46e5'},{id:'VMCOMP',n:'Vilgain MNF Components',c:'#0ea5e9'},{id:'VCON',n:'Vilgain Contractual',c:'#f59e0b'},{id:'3P',n:'3rd Party',c:'#ef4444'}]},warehouse:{l:'Warehouse',items:WAREHOUSES.map(w=>({id:w.id,n:w.n,c:w.c}))},buyer:{l:'Buyer',items:[{id:'KAT',n:'Katka',c:'#4f46e5'},{id:'LUK',n:'Lukáš',c:'#0ea5e9'},{id:'MAR',n:'Martin',c:'#f59e0b'},{id:'PET',n:'Petra',c:'#ef4444'},{id:'JAN',n:'Jana',c:'#8b5cf6'}]}};
+const EXP_MARKETS=[{id:'UK',n:'UK',f:'🇬🇧',c:'#000',rev:9500},{id:'DE',n:'DE',f:'🇩🇪',c:'#dc143c',rev:14000},{id:'PL',n:'PL',f:'🇵🇱',c:'#fa0606',rev:8600},{id:'HU',n:'HU',f:'🇭🇺',c:'#436f4d',rev:5800},{id:'RO',n:'RO',f:'🇷🇴',c:'#002b7f',rev:5100},{id:'AT',n:'AT',f:'🇦🇹',c:'#a51e36',rev:3200},{id:'CH',n:'CH',f:'🇨🇭',c:'#ed2939',rev:3800},{id:'COM',n:'COM',f:'🌍',c:'#6b7280',rev:1800},{id:'US',n:'US',f:'🇺🇸',c:'#3c3b6e',rev:1200}];
+const MNF_LINES=[{id:'L1',n:'Bars',c:'#4f46e5'},{id:'L2',n:'Powders',c:'#0ea5e9'},{id:'L3',n:'Liquids',c:'#10b981'},{id:'L4',n:'Capsules',c:'#f59e0b'}];
+
+// ============== HELPERS ==============
+function fmt(v,t){if(v==null||isNaN(v))return'—';switch(t){case'eur':return v>=1e6?(v/1e6).toFixed(2)+'M €':v>=1e3?(v/1e3).toFixed(1)+'k €':Math.round(v)+' €';case'czk':return v>=1e6?(v/1e6).toFixed(2)+'M Kč':v>=1e3?(v/1e3).toFixed(1)+'k Kč':Math.round(v)+' Kč';case'pct':return(v*100).toFixed(1)+'%';case'pp':return(v>=0?'+':'')+v.toFixed(1)+' pp';case'days':return Math.round(v)+' d';case'h':return v.toFixed(1)+' h';case'hm':{const h=Math.floor(v);const m=Math.round((v-h)*60);return h+'h '+m+'m'};case'num':return v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'k':Math.round(v).toLocaleString('cs');case'dec':return v.toFixed(1);case'dec2':return v.toFixed(2);default:return v.toString()}}
+function rd(s,b,dev){const r=Math.sin(s*9999)*10000;const f=r-Math.floor(r);return b*(1+(f-0.5)*(dev||0.2))}
+function rdelta(s){const r=Math.sin(s*9999+1.7)*10000;const f=r-Math.floor(r);return(f-0.5)*22}
+function rpp(s){const r=Math.sin(s*9999+3.3)*10000;const f=r-Math.floor(r);return(f-0.5)*4}
+function ds(d,fp){if(d==null)return'';const c=d>=0?'pos':'neg';return`<span class="vd ${c}">${d>=0?'▲':'▼'}${Math.abs(d).toFixed(1)}${fp||'%'}</span>`}
+function vc(val,delta,f,fp){return`<td class="num"><div class="vc"><span class="vm">${f(val)}</span>${ds(delta,fp)}</div></td>`}
+function heat(p,inv){const v=inv?1-p:p;if(v>=0.97)return'heat-g';if(v>=0.90)return'heat-y';return'heat-r'}
+
+// ============== MAIN OVERVIEW ==============
+const PERIODS=['L7D (WoW)','Yesterday (DoD)','WTD (WoW)','MTD (MoM)','QTD (QoQ)','YTD (YoY)'];
+function renderOV(){
+const div=document.getElementById('t-ov');
+let h='<div class="note"><strong>Main Overview</strong> — drží stejnou granularitu jako Superset 237 (full breakdown per dimenze) + nově: <strong>Expansion sekce</strong>, <strong>Logistics Efficiency</strong>, <strong>+14 metrik Supply Chain</strong>, <strong>+8 metrik Retail</strong>. "Physical Product" → <strong>Supply Chain</strong>, "Production" → <strong>MNF</strong>, FLAG EMOJI → <strong>Country</strong>.</div>';
+h+='<div class="legend"><div class="legend-item"><div class="legend-box" style="background:rgba(14,159,110,.18)"></div>≥97% target</div><div class="legend-item"><div class="legend-box" style="background:rgba(245,158,11,.16)"></div>90–97%</div><div class="legend-item"><div class="legend-box" style="background:rgba(224,36,36,.15)"></div>&lt;90%</div><div class="legend-item">▲▼ vs předchozí období</div></div>';
+
+h+='<div class="tw"><table class="st"><thead><tr><th style="min-width:280px">METRIC</th>';
+PERIODS.forEach(p=>h+=`<th class="num" style="min-width:155px">${p}</th>`);
+h+='</tr></thead><tbody>';
+
+let s=0;
+// =============== RETAIL ===============
+h+=`<tr class="sr"><td colspan="7">RETAIL <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· 8 stores incl. Oasis (NEW)</span></td></tr>`;
+const retailMetrics=[
+{l:'Total Revenue',b:480000,fmt:'eur',sd:STORES.map(s=>({...s,b:s.rev*6}))},
+{l:'Revenue vs Target',b:1.02,fmt:'pct',pp:false,sd:STORES.map((s,i)=>({...s,b:0.85+(i*0.04)}))},
+{l:'Revenue vs Forecast',b:1.021,fmt:'pct',sd:STORES.map((s,i)=>({...s,b:0.92+(i*0.025)}))},
+{l:'GM1 vs Target',b:1.027,fmt:'pct',sd:STORES.map((s,i)=>({...s,b:0.85+(i*0.045)}))},
+{l:'GM1 vs Forecast',b:1.01,fmt:'pct',sd:STORES.map((s,i)=>({...s,b:0.94+(i*0.02)}))},
+{l:'Total Revenue per sq m',b:70,fmt:'eur',sd:STORES.map(s=>({...s,b:rd(s.id.charCodeAt(0),85,0.5)}))},
+{l:'GM1 %',b:0.482,fmt:'pct',sd:STORES.map(s=>({...s,b:0.48+rd(s.id.charCodeAt(0),0.02,1)}))},
+{l:'AOV',b:14,fmt:'eur',sd:STORES.map(s=>({...s,b:rd(s.id.charCodeAt(0),16,0.4)}))},
+// NEW from briefing
+{l:'<span style="color:var(--accent)">+ Foot Traffic</span>',b:53000,fmt:'num',sd:STORES.map(s=>({...s,b:s.rev*0.06})),isNew:1},
+{l:'<span style="color:var(--accent)">+ Products / Customer</span>',b:2.7,fmt:'dec',sd:STORES.map(s=>({...s,b:2.5+rd(s.id.charCodeAt(0),0.4,0.4)})),isNew:1},
+{l:'<span style="color:var(--accent)">+ A+ Availability %</span>',b:0.93,fmt:'pct',sd:STORES.map(s=>({...s,b:0.90+rd(s.id.charCodeAt(0),0.05,0.3)})),isNew:1},
+{l:'<span style="color:var(--accent)">+ Dead Stock %</span>',b:0.076,fmt:'pct',sd:STORES.map(s=>({...s,b:0.06+rd(s.id.charCodeAt(0),0.05,0.5)})),isNew:1},
+{l:'<span style="color:var(--accent)">+ Inv. Discrepancies %</span>',b:0.017,fmt:'pct',sd:STORES.map(s=>({...s,b:0.012+rd(s.id.charCodeAt(0),0.012,0.6)})),isNew:1},
+{l:'<span style="color:var(--accent)">+ FF Write-off %</span>',b:0.134,fmt:'pct',sd:STORES.map(s=>({...s,b:0.10+rd(s.id.charCodeAt(0),0.08,0.5)})),isNew:1},
+{l:'<span style="color:var(--accent)">+ R2E Revenue Share %</span>',b:0.064,fmt:'pct',sd:STORES.map(s=>({...s,b:0.05+rd(s.id.charCodeAt(0),0.03,0.5)})),isNew:1},
+];
+retailMetrics.forEach(m=>{
+h+='<tr><td class="mn">'+m.l+'</td>';for(let i=0;i<6;i++){s++;h+=vc(rd(s,m.b),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+m.sd.forEach(it=>{
+h+='<tr><td class="sn"><span class="dot" style="background:'+it.c+'"></span>'+it.n+(it.nw?' <span style="font-size:8px;background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px;margin-left:4px">NEW</span>':'')+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,it.b),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+});
+
+// =============== MARKETPLACES ===============
+h+=`<tr class="sr"><td colspan="7">MARKETPLACES <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· 9 platforms (TikTok UK, Amazon DE/UK/FR/IT, Allegro PL, Kaufland DE)</span></td></tr>`;
+const mpMetrics=[
+{l:'Revenue',b:72100,fmt:'eur'},
+{l:'Revenue vs Target',b:0.841,fmt:'pct'},
+{l:'Revenue vs Forecast',b:2.51,fmt:'pct'},
+{l:'Orders',b:1600,fmt:'num'},
+{l:'AOV',b:44,fmt:'eur'},
+{l:'GM1',b:32900,fmt:'eur'},
+];
+mpMetrics.forEach(m=>{
+h+='<tr><td class="mn">'+m.l+'</td>';for(let i=0;i<6;i++){s++;h+=vc(rd(s,m.b),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+MARKETPLACES.forEach(mp=>{
+const sd=mp.id.charCodeAt(0);const base=m.b*(0.05+rd(sd,0.4,0.6));
+h+='<tr><td class="sn"><span class="flag">'+mp.f+'</span>'+mp.n+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,base),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+});
+
+// =============== LOGISTICS ===============
+h+=`<tr class="sr"><td colspan="7">LOGISTICS <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· 9 countries (+HU, +CH NEW) · per warehouse split (Líšeň, Kozomín, New Castle)</span></td></tr>`;
+const lgMetrics=[
+{l:'Total Orders sent',b:20300,fmt:'num',pp:false},
+{l:'Total Perfect Orders %',b:0.931,fmt:'pct'},
+{l:'<span style="color:var(--accent)">+ Logistics Efficiency (orders/FTE/h)</span>',b:42,fmt:'dec',isNew:1},
+{l:'Total Damage Orders %',b:0.001,fmt:'pct'},
+{l:'Total Damage Orders',b:12,fmt:'num'},
+{l:'Total Delayed Orders %',b:0.066,fmt:'pct'},
+{l:'Total Delayed Orders',b:1300,fmt:'num'},
+{l:'AVG Order fulfilment time',b:20.68,fmt:'hm'},
+];
+lgMetrics.forEach(m=>{
+h+='<tr><td class="mn">'+m.l+'</td>';for(let i=0;i<6;i++){s++;h+=vc(rd(s,m.b),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+h+=`<tr><td class="dh" colspan="7">By Country</td></tr>`;
+COUNTRIES.forEach(co=>{
+const sd=co.id.charCodeAt(0)+(co.nw?100:0);const base=m.fmt==='num'?m.b*(co.ord/20300):m.b*(0.85+rd(sd,0.3,0.5));
+h+='<tr><td class="sn"><span class="flag">'+co.f+'</span>'+co.n+(co.nw?' <span style="font-size:8px;background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px;margin-left:4px">NEW</span>':'')+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,base),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+h+=`<tr><td class="dh" colspan="7">By Warehouse</td></tr>`;
+WAREHOUSES.forEach(w=>{
+const sd=w.id.charCodeAt(0);const base=m.fmt==='num'?m.b*(w.orders/248500):m.b*(0.85+rd(sd,0.3,0.5));
+h+='<tr><td class="sn"><span class="dot" style="background:'+w.c+'"></span>'+w.n+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,base),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+});
+
+// =============== SUPPLY CHAIN (was Physical Product) ===============
+h+=`<tr class="sr"><td colspan="7">SUPPLY CHAIN <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· přejmenováno z "Physical Product" · +14 nových metrik z briefing HTML</span></td></tr>`;
+const scMetrics=[
+// Existing
+{l:'Availability (D2C only) 🔗',b:0.871,fmt:'pct',dim:'prodGroup'},
+{l:'Inventory Turnover days 🔗',b:76,fmt:'days',dim:'producer'},
+{l:'Total Stock Value 🔗',b:12100000,fmt:'eur',dim:'producer'},
+{l:'Warehouse Age 180+ Days 🔗',b:47200,fmt:'eur'},
+{l:'Lost Revenue 🔗',b:106000,fmt:'eur',dim:'producer'},
+// NEW from briefing
+{l:'<span style="color:var(--accent)">+ Days of Supply</span>',b:48,fmt:'days',isNew:1,dim:'prodGroup'},
+{l:'<span style="color:var(--accent)">+ Overstock Value</span>',b:1450000,fmt:'eur',isNew:1,dim:'producer'},
+{l:'<span style="color:var(--accent)">+ Write-off Risk Value</span>',b:340000,fmt:'eur',isNew:1},
+{l:'<span style="color:var(--accent)">+ Forecast Accuracy %</span>',b:0.74,fmt:'pct',isNew:1,dim:'prodGroup'},
+{l:'<span style="color:var(--accent)">+ Replenishment Cycle Time (d)</span>',b:3.6,fmt:'dec',isNew:1,dim:'warehouse'},
+{l:'<span style="color:var(--accent)">+ Lost Profit</span>',b:48000,fmt:'eur',isNew:1,dim:'producer'},
+// Procurement
+{l:'<span style="color:var(--accent)">+ Supplier Lead Time (days)</span>',b:32,fmt:'days',isNew:1,dim:'producer'},
+{l:'<span style="color:var(--accent)">+ PO On-Time Delivery %</span>',b:0.88,fmt:'pct',isNew:1,dim:'producer'},
+{l:'<span style="color:var(--accent)">+ Supplier Defect Rate %</span>',b:0.014,fmt:'pct',isNew:1,dim:'producer'},
+{l:'<span style="color:var(--accent)">+ Open PO Value</span>',b:18500000,fmt:'eur',isNew:1,dim:'buyer'},
+{l:'<span style="color:var(--accent)">+ Purchase Price Variance %</span>',b:0.012,fmt:'pct',isNew:1,dim:'buyer'},
+{l:'<span style="color:var(--accent)">+ Procurement Savings (MTD)</span>',b:42000,fmt:'eur',isNew:1,dim:'buyer'},
+{l:'<span style="color:var(--accent)">+ MOQ Overstock Exposure</span>',b:980000,fmt:'eur',isNew:1,dim:'producer'},
+{l:'<span style="color:var(--accent)">+ Payment Terms Compliance %</span>',b:0.87,fmt:'pct',isNew:1,dim:'producer'},
+];
+scMetrics.forEach(m=>{
+h+='<tr><td class="mn">'+m.l+'</td>';for(let i=0;i<6;i++){s++;h+=vc(rd(s,m.b),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+if(m.dim&&SC_DIMS[m.dim]){
+h+=`<tr><td class="dh" colspan="7">${SC_DIMS[m.dim].l}</td></tr>`;
+SC_DIMS[m.dim].items.forEach(it=>{
+const sd=it.id.charCodeAt(0);const base=m.b*(0.7+rd(sd,0.6,0.5));
+h+='<tr><td class="sn"><span class="dot" style="background:'+it.c+'"></span>'+it.n+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,base),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+}
+});
+
+// =============== MNF (was Production) ===============
+h+=`<tr class="sr"><td colspan="7">MNF <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· přejmenováno z "Production" · +7 production efficiency KPIs</span></td></tr>`;
+const mnfMetrics=[
+{l:'Total MNF Value',b:457000,fmt:'eur'},
+{l:'Total Wages to MNF Value',b:0.125,fmt:'pct'},
+{l:'OPS FTEs %',b:0.068,fmt:'pct'},
+{l:'OPS PTs %',b:0.006,fmt:'pct'},
+{l:'OPS agencies %',b:0.004,fmt:'pct'},
+{l:'MNG %',b:0.009,fmt:'pct'},
+// NEW
+{l:'<span style="color:var(--accent)">+ Output Units</span>',b:1240000,fmt:'num',isNew:1,dim:'lines'},
+{l:'<span style="color:var(--accent)">+ Availability %</span>',b:0.92,fmt:'pct',isNew:1,dim:'lines'},
+{l:'<span style="color:var(--accent)">+ Performance %</span>',b:0.88,fmt:'pct',isNew:1,dim:'lines'},
+{l:'<span style="color:var(--accent)">+ Cost per Unit</span>',b:18.4,fmt:'eur',isNew:1,dim:'lines'},
+];
+mnfMetrics.forEach(m=>{
+h+='<tr><td class="mn">'+m.l+'</td>';for(let i=0;i<6;i++){s++;h+=vc(rd(s,m.b),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+if(m.dim==='lines'){
+h+=`<tr><td class="dh" colspan="7">By Production Line</td></tr>`;
+MNF_LINES.forEach(l=>{
+const sd=l.id.charCodeAt(0);const base=m.b*(0.7+rd(sd,0.6,0.4));
+h+='<tr><td class="sn"><span class="dot" style="background:'+l.c+'"></span>'+l.n+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,base),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+}
+});
+
+// =============== FINANCE ===============
+h+=`<tr class="sr"><td colspan="7">FINANCE <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· current section, drží original metriky</span></td></tr>`;
+const finMetrics=[
+{l:'Cash Level Minimum',b:1960000,fmt:'eur'},
+{l:'Cash Level Maximum',b:3090000,fmt:'eur'},
+{l:'GM2 %',b:0.412,fmt:'pct',channels:1},
+{l:'GM3 %',b:0.356,fmt:'pct',channels:1},
+];
+const CHANNELS=[{id:'D2C',n:'D2C',c:'#4f46e5',base:0.439},{id:'B2B',n:'B2B',c:'#0ea5e9',base:0.30},{id:'RT',n:'Retail',c:'#f59e0b',base:0.482},{id:'MP',n:'Marketplaces',c:'#ef4444',base:0.358}];
+finMetrics.forEach(m=>{
+h+='<tr><td class="mn">'+m.l+'</td>';for(let i=0;i<6;i++){s++;h+=vc(rd(s,m.b),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+if(m.channels){
+CHANNELS.forEach(ch=>{
+const sd=ch.id.charCodeAt(0);const base=ch.base*(m.b/0.4);
+h+='<tr><td class="sn"><span class="dot" style="background:'+ch.c+'"></span>'+ch.n+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,base),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+}
+});
+
+// =============== EXPANSION (NEW) — East / West split ===============
+h+=`<tr class="sr"><td colspan="7">EXPANSION <span style="font-weight:400;text-transform:none;font-size:10px;opacity:.7">· NOVÁ SEKCE · 9 markets z 02: Expansion Dashboard / Marketing section · split West Europe + Global / East Europe</span></td></tr>`;
+const exMetrics=[
+{l:'Revenue',b:53100,fmt:'eur'},
+{l:'Revenue vs Target',b:1.088,fmt:'pct'},
+{l:'Revenue vs Forecast',b:1.122,fmt:'pct'},
+{l:'GM1 %',b:0.531,fmt:'pct'},
+{l:'GM3 %',b:0.283,fmt:'pct'},
+{l:'AOV',b:58,fmt:'eur'},
+{l:'PNO %',b:0.092,fmt:'pct'},
+{l:'# Orders',b:918,fmt:'num'},
+{l:'Traffic GA Sessions',b:33000,fmt:'num'},
+{l:'CR %',b:0.045,fmt:'pct'},
+{l:'CAC',b:11,fmt:'eur'},
+{l:'CLTV',b:82,fmt:'eur'},
+{l:'New Customers',b:439,fmt:'num'},
+{l:'New Customers %',b:0.482,fmt:'pct'},
+{l:'Returning Customers %',b:0.518,fmt:'pct'},
+{l:'Instagram Followers',b:54000,fmt:'num'},
+];
+const EXP_WEST=EXP_MARKETS.filter(m=>['UK','DE','AT','CH','COM','US'].includes(m.id));
+const EXP_EAST=EXP_MARKETS.filter(m=>['PL','HU','RO'].includes(m.id));
+exMetrics.forEach(m=>{
+h+='<tr><td class="mn">'+m.l+'</td>';for(let i=0;i<6;i++){s++;h+=vc(rd(s,m.b),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+// West group
+h+=`<tr><td class="dh" colspan="7">🌍 West Europe / Global</td></tr>`;
+EXP_WEST.forEach(em=>{
+const sd=em.id.charCodeAt(0);const base=m.fmt==='num'?m.b*(em.rev/53100):m.b*(0.7+rd(sd,0.6,0.5));
+h+='<tr><td class="sn"><span class="flag">'+em.f+'</span>'+em.n+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,base),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+// East group
+h+=`<tr><td class="dh" colspan="7">📍 East Europe / CEE</td></tr>`;
+EXP_EAST.forEach(em=>{
+const sd=em.id.charCodeAt(0);const base=m.fmt==='num'?m.b*(em.rev/53100):m.b*(0.7+rd(sd,0.6,0.5));
+h+='<tr><td class="sn"><span class="flag">'+em.f+'</span>'+em.n+'</td>';
+for(let i=0;i<6;i++){s++;h+=vc(rd(s,base),rdelta(s),v=>fmt(v,m.fmt))}h+='</tr>';
+});
+});
+
+h+='</tbody></table></div>';
+div.innerHTML=h;
+}
+
+// ============== CHARTS HELPER ==============
+const charts={};
+function drawTrend(id,fmtType,series){if(charts[id]){charts[id].destroy();delete charts[id]}const cv=document.getElementById(id);if(!cv)return;
+const labels=[];for(let i=89;i>=0;i--){const d=new Date(2026,3,25);d.setDate(d.getDate()-i);labels.push(d.toISOString().slice(5,10))}
+const datasets=series.map((sr,si)=>({label:sr.l,borderColor:sr.c,backgroundColor:sr.c+'22',data:labels.map((_,i)=>sr.b*(0.85+0.3*((Math.sin(i*0.13+si*1.7)+1)/2))*(1+i*0.001)),borderWidth:1.5,tension:0.3,pointRadius:0,fill:false}));
+const o={responsive:true,maintainAspectRatio:false,animation:{duration:200},plugins:{legend:{labels:{font:{size:9},usePointStyle:true,padding:6,boxWidth:8}},tooltip:{cornerRadius:4,padding:8}},scales:{x:{grid:{display:false},ticks:{font:{size:9},maxRotation:0,maxTicksLimit:8}},y:{grid:{color:'#e5e7eb'},ticks:{font:{size:9},callback:v=>fmt(v,fmtType)}}}};
+charts[id]=new Chart(cv,{type:'line',data:{labels,datasets},options:o});}
+
+// ============== TAB SWITCHER ==============
+function stab(t){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.t===t));document.querySelectorAll('.tc').forEach(x=>x.classList.toggle('active',x.id==='t-'+t));setTimeout(renderTab,30,t)}
+function renderTab(t){
+const map={ov:renderOV,re:renderRetail,mp:renderMarketplaces,lg:renderLogistics,sc:renderSupplyChain,mnf:renderMNF,ex:renderExpansion};
+if(map[t])map[t]();
+}
+// Initial
+renderOV();
+</script>
+
+<!-- Detail tabs scripts injected separately to keep file manageable -->
+<script>
+// Helper: cell with WoW/MoM delta
+function dCell(d,unit){const c=d>=0?'pos':'neg';return `<td class="num"><span class="vd ${c}">${d>=0?'▲':'▼'}${Math.abs(d).toFixed(1)}${unit||'%'}</span></td>`}
+function reSub(el,key){document.querySelectorAll('#t-re .subtab').forEach(x=>x.classList.remove('active'));el.classList.add('active');document.getElementById('re-sales').style.display=key==='prod'?'none':'block';document.getElementById('re-prod').style.display=key==='prod'?'block':'none'}
+
+function renderRetail(){
+const div=document.getElementById('t-re');if(div.dataset.r)return;div.dataset.r=1;
+let h='<div class="subtabs"><div class="subtab active" onclick="reSub(this,\'sales\')">Sales (EUR)</div><div class="subtab" onclick="reSub(this,\'czk\')">Sales (CZK)</div><div class="subtab" onclick="reSub(this,\'prod\')">Products / Top &amp; Low Sellers</div></div>';
+
+// ============ SALES VIEW ============
+h+='<div id="re-sales">';
+h+='<div class="cg4">'+[{l:'Revenue MTD',v:'480k €',d:'-2.1%',p:0},{l:'Margin %',v:'48.2%',d:'-0.4 pp',p:0},{l:'Revenue vs Target',v:'102.0%',d:'+0.6 pp',p:1},{l:'Foot Traffic',v:'53k',d:'+0.6%',p:1}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val">${k.v}</div><div class="delta ${k.p?'pos':'neg'}">${k.d}</div></div>`).join('')+'</div>';
+
+// ========= TABLE 1: SALES PERFORMANCE =========
+h+='<div class="tw"><h3>1) Sales Performance — Per Store (MTD · WoW + plnění vs Target/Forecast · % vs Target/Forecast porovnává <strong>actual vs target hodnotu</strong> dané metriky)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Store</th>';
+h+='<th class="num" colspan="4">Revenue (€)</th>';
+h+='<th class="num" rowspan="2">Target €</th>';
+h+='<th class="num" rowspan="2">Forecast €</th>';
+h+='<th class="num" colspan="2">GM1 (€) <span style="font-weight:400;text-transform:none;font-size:9px;opacity:.7">absolute</span></th>';
+h+='<th class="num" colspan="4">GM1 % <span style="font-weight:400;text-transform:none;font-size:9px;opacity:.7">margin %</span></th>';
+h+='<th class="num" colspan="4">Rev / m² (€)</th>';
+h+='<th class="num" colspan="4">Fresh Food Share %</th>';
+h+='</tr><tr>';
+// Revenue: 4
+['Value','Δ WoW','% vs Target','% vs Forecast'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+// GM1 €: 2 (Value, WoW only — absolute output, no target comparison here to avoid ambiguity)
+['Value','Δ WoW'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+// GM1 %: 4 (the strategic margin metric — target comparison happens here)
+['Value','Δ WoW pp','% vs Target','% vs Forecast'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+// Rev/m²: 4
+['Value','Δ WoW','% vs Target','% vs Forecast'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+// FF: 4
+['Value','Δ WoW pp','% vs Target','% vs Forecast'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+h+='</tr></thead><tbody>';
+let totRev=0,totTgt=0,totFc=0,totGm=0;
+STORES.forEach(s=>{const sd=s.id.charCodeAt(0);
+const rev=s.rev*6;const tgt=rev/rd(sd+1,1.01,0.15);const fc=s.rev*5.85;const tgtP=rev/tgt;const fcP=rev/fc;
+const gmPct=rd(sd+5,0.482,0.05);const gm=rev*gmPct;
+const gmPctTgt=0.50;const gmPctFc=0.485;
+const gmPctVsTgt=gmPct/gmPctTgt;const gmPctVsFc=gmPct/gmPctFc;
+const revM2=rd(sd+9,80,0.4);const revM2Tgt=85;const revM2Fc=82;
+const ffShare=rd(sd+13,0.014,0.5);const ffTgt=0.015;const ffFc=0.014;
+const ffVsTgt=ffShare/ffTgt;const ffVsFc=ffShare/ffFc;
+totRev+=rev;totTgt+=tgt;totFc+=fc;totGm+=gm;
+h+=`<tr><td><span class="flag">🇨🇿</span>${s.n}${s.nw?' <span style="font-size:8px;background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px">NEW</span>':''}</td>`;
+// Revenue: Value | WoW | %vsTarget | %vsForecast (compares Revenue € to Target/Forecast €)
+h+=`<td class="num">${fmt(rev,'eur')}</td>${dCell(rdelta(sd+20))}<td class="num ${heat(tgtP)}">${fmt(tgtP,'pct')}</td><td class="num ${heat(fcP)}">${fmt(fcP,'pct')}</td>`;
+// Target € | Forecast € (reference)
+h+=`<td class="num">${fmt(tgt,'eur')}</td><td class="num">${fmt(fc,'eur')}</td>`;
+// GM1 €: Value | WoW (absolute output, no ambiguous target)
+h+=`<td class="num">${fmt(gm,'eur')}</td>${dCell(rdelta(sd+25))}`;
+// GM1 %: Value | WoW pp | %vs Target | %vs Forecast (compares margin% to target margin% e.g. 50%)
+h+=`<td class="num">${fmt(gmPct,'pct')}</td>${dCell(rpp(sd+26),' pp')}<td class="num ${heat(gmPctVsTgt)}">${fmt(gmPctVsTgt,'pct')}</td><td class="num ${heat(gmPctVsFc)}">${fmt(gmPctVsFc,'pct')}</td>`;
+// Rev/m²
+h+=`<td class="num">${Math.round(revM2)} €</td>${dCell(rdelta(sd+27))}<td class="num ${heat(revM2/revM2Tgt)}">${fmt(revM2/revM2Tgt,'pct')}</td><td class="num ${heat(revM2/revM2Fc)}">${fmt(revM2/revM2Fc,'pct')}</td>`;
+// FF Share %
+h+=`<td class="num">${fmt(ffShare,'pct')}</td>${dCell(rpp(sd+28),' pp')}<td class="num ${heat(ffVsTgt)}">${fmt(ffVsTgt,'pct')}</td><td class="num ${heat(ffVsFc)}">${fmt(ffVsFc,'pct')}</td>`;
+h+=`</tr>`;
+});
+// Summary row
+const tgtPS=totRev/totTgt,fcPS=totRev/totFc,gmPctS=totGm/totRev,gmPctVsTgtS=gmPctS/0.50,gmPctVsFcS=gmPctS/0.485;
+h+=`<tr style="background:#fafbfc;font-weight:700"><td>Σ Summary</td>`;
+h+=`<td class="num">${fmt(totRev,'eur')}</td>${dCell(-2.1)}<td class="num ${heat(tgtPS)}">${fmt(tgtPS,'pct')}</td><td class="num ${heat(fcPS)}">${fmt(fcPS,'pct')}</td>`;
+h+=`<td class="num">${fmt(totTgt,'eur')}</td><td class="num">${fmt(totFc,'eur')}</td>`;
+h+=`<td class="num">${fmt(totGm,'eur')}</td>${dCell(-2.5)}`;
+h+=`<td class="num">${fmt(gmPctS,'pct')}</td>${dCell(-0.4,' pp')}<td class="num ${heat(gmPctVsTgtS)}">${fmt(gmPctVsTgtS,'pct')}</td><td class="num ${heat(gmPctVsFcS)}">${fmt(gmPctVsFcS,'pct')}</td>`;
+h+=`<td class="num">82 €</td>${dCell(-2.5)}<td class="num heat-y">96.5%</td><td class="num heat-g">100.0%</td>`;
+h+=`<td class="num">${fmt(0.014,'pct')}</td>${dCell(0.2,' pp')}<td class="num heat-y">93.3%</td><td class="num heat-g">100.0%</td>`;
+h+='</tr></tbody></table></div>';
+
+// ========= TABLE 2: OPERATIONAL =========
+h+='<div class="tw"><h3>2) Operational Performance — Per Store (MTD · WoW + MoM na všech položkách)</h3><table class="st"><thead><tr><th rowspan="2">Store</th>';
+['AOV','Foot Traffic','Products / Customer','Inv. Turnover (d)','Inv. Value','Availability %','A+ Availability %','Dead Stock %','Inv. Discrepancies %','FF Write-off %','R2E Revenue'].forEach(c=>h+=`<th class="num" colspan="3">${c}</th>`);
+h+='</tr><tr>';
+for(let i=0;i<11;i++)h+='<th class="num" style="font-size:9.5px">Value</th><th class="num" style="font-size:9.5px">Δ WoW</th><th class="num" style="font-size:9.5px">Δ MoM</th>';
+h+='</tr></thead><tbody>';
+STORES.forEach(s=>{const sd=s.id.charCodeAt(0)+50;
+const aov=Math.round(rd(sd+1,16,0.3));const ft=Math.round(s.rev*6.3);const ppc=rd(sd+2,2.7,0.2);
+const turn=Math.round(rd(sd+3,20,0.3));const inv=s.rev*6*4.1;
+const av=rd(sd+4,0.96,0.04);const avA=rd(sd+5,0.93,0.06);
+const ds_=rd(sd+6,0.076,0.4);const idsc=rd(sd+7,0.017,0.5);const ffw=rd(sd+8,0.134,0.4);
+const r2e=s.rev*0.0064*6;
+h+=`<tr><td><span class="flag">🇨🇿</span>${s.n}${s.nw?' <span style="font-size:8px;background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px">NEW</span>':''}</td>`;
+h+=`<td class="num">${aov} €</td>${dCell(rdelta(sd+10))}${dCell(rdelta(sd+11))}`;
+h+=`<td class="num">${fmt(ft,'num')}</td>${dCell(rdelta(sd+12))}${dCell(rdelta(sd+13))}`;
+h+=`<td class="num">${ppc.toFixed(1)}</td>${dCell(rdelta(sd+14))}${dCell(rdelta(sd+15))}`;
+h+=`<td class="num">${turn} d</td>${dCell(rdelta(sd+16))}${dCell(rdelta(sd+17))}`;
+h+=`<td class="num">${fmt(inv,'eur')}</td>${dCell(rdelta(sd+18))}${dCell(rdelta(sd+19))}`;
+h+=`<td class="num ${heat(av)}">${fmt(av,'pct')}</td>${dCell(rpp(sd+20),' pp')}${dCell(rpp(sd+21),' pp')}`;
+h+=`<td class="num ${heat(avA)}">${fmt(avA,'pct')}</td>${dCell(rpp(sd+22),' pp')}${dCell(rpp(sd+23),' pp')}`;
+h+=`<td class="num ${heat(ds_,1)}">${fmt(ds_,'pct')}</td>${dCell(rpp(sd+24),' pp')}${dCell(rpp(sd+25),' pp')}`;
+h+=`<td class="num ${heat(idsc,1)}">${fmt(idsc,'pct')}</td>${dCell(rpp(sd+26),' pp')}${dCell(rpp(sd+27),' pp')}`;
+h+=`<td class="num">${fmt(ffw,'pct')}</td>${dCell(rpp(sd+28),' pp')}${dCell(rpp(sd+29),' pp')}`;
+h+=`<td class="num">${fmt(r2e,'eur')}</td>${dCell(rdelta(sd+30))}${dCell(rdelta(sd+31))}`;
+h+='</tr>';
+});
+// Summary
+h+=`<tr style="background:#fafbfc;font-weight:700"><td>Σ Summary</td>`;
+h+=`<td class="num">14 €</td>${dCell(-3.1)}${dCell(-6.0)}`;
+h+=`<td class="num">53k</td>${dCell(0.6)}${dCell(0.6)}`;
+h+=`<td class="num">2.7</td>${dCell(0.5)}${dCell(-1.1)}`;
+h+=`<td class="num">20 d</td>${dCell(-0.2)}${dCell(0.5)}`;
+h+=`<td class="num">14.2M €</td>${dCell(1.0)}${dCell(1.3)}`;
+h+=`<td class="num heat-g">96.3%</td>${dCell(0.2,' pp')}${dCell(-0.0,' pp')}`;
+h+=`<td class="num heat-g">93.0%</td>${dCell(-0.1,' pp')}${dCell(-0.0,' pp')}`;
+h+=`<td class="num heat-y">7.6%</td>${dCell(1.9,' pp')}${dCell(0.7,' pp')}`;
+h+=`<td class="num">1.7%</td>${dCell(-0.1,' pp')}${dCell(-1.4,' pp')}`;
+h+=`<td class="num">13.4%</td>${dCell(-0.5,' pp')}${dCell(-1.0,' pp')}`;
+h+=`<td class="num">2.2M €</td>${dCell(-0.2)}${dCell(0.6)}`;
+h+='</tr></tbody></table></div>';
+
+// ========= TABLE 3: PROFITABILITY PERFORMANCE =========
+const STORE_PNL={NT:{months:32,capex:200000,ebitdaPct:0.225},KA:{months:36,capex:180000,ebitdaPct:0.245},MA:{months:28,capex:175000,ebitdaPct:0.215},OA:{months:3,capex:240000,ebitdaPct:0.045},VA:{months:24,capex:165000,ebitdaPct:0.21},NK:{months:16,capex:170000,ebitdaPct:0.20},IP:{months:20,capex:170000,ebitdaPct:0.215},SM:{months:12,capex:140000,ebitdaPct:0.18}};
+h+='<div class="tw"><h3>3) Profitability Performance — Per Store (EBITDA · Cumulative Profit · ROI · Capex Payback)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Store</th>';
+h+='<th class="num" rowspan="2">Months Active</th>';
+h+='<th class="num" rowspan="2">Initial Capex (€)</th>';
+h+='<th class="num" colspan="3">EBITDA (MTD)</th>';
+h+='<th class="num" rowspan="2">EBITDA YoY</th>';
+h+='<th class="num" rowspan="2">Cumulative Profit (€)</th>';
+h+='<th class="num" rowspan="2">% Capex Recovered</th>';
+h+='<th class="num" rowspan="2">Payback Period (months)</th>';
+h+='<th class="num" rowspan="2">ROI % (annualized)</th>';
+h+='<th class="num" rowspan="2">Break-even / month (€)</th>';
+h+='</tr><tr>';
+['Value (€)','Δ WoW','EBITDA %'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+h+='</tr></thead><tbody>';
+
+let totEbitda=0,totCapex=0,totCumProfit=0;
+const NOW_MONTHS_PROFIT=[]; // for summary
+STORES.forEach(s=>{const sd=s.id.charCodeAt(0)+100;const p=STORE_PNL[s.id];
+const revMTD=s.rev*6;
+const ebitdaMTD=revMTD*p.ebitdaPct;
+const ebitdaPctActual=p.ebitdaPct;
+const ebitdaYoY=p.months<6?null:rdelta(sd+1)+25; // new stores no YoY; mature: positive growth
+// Cumulative profit: new stores (Oasis) might be near-zero or slightly negative
+let cumulativeProfit;
+if(p.months<=3){cumulativeProfit=ebitdaMTD*p.months*0.3-p.capex*0.05}// near break-even, slight loss
+else if(p.months<=12){cumulativeProfit=ebitdaMTD*p.months*0.65}// growth phase
+else{cumulativeProfit=ebitdaMTD*p.months*0.88}// mature
+const capexRecovered=cumulativeProfit/p.capex;
+const paybackMonths=p.capex/(ebitdaMTD>0?ebitdaMTD:1);
+const roiAnnual=(cumulativeProfit/p.capex)*(12/p.months);
+const breakEven=p.capex/p.months/0.20+p.capex*0.008; // approx fixed cost monthly + capex amortization
+
+totEbitda+=ebitdaMTD;totCapex+=p.capex;totCumProfit+=cumulativeProfit;
+
+h+=`<tr><td><span class="flag">🇨🇿</span>${s.n}${s.nw?' <span style="font-size:8px;background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px">NEW</span>':''}</td>`;
+h+=`<td class="num">${p.months} m</td>`;
+h+=`<td class="num">${fmt(p.capex,'eur')}</td>`;
+// EBITDA group
+h+=`<td class="num">${fmt(ebitdaMTD,'eur')}</td>${dCell(rdelta(sd+10))}`;
+h+=`<td class="num ${ebitdaPctActual>=0.20?'heat-g':ebitdaPctActual>=0.10?'heat-y':'heat-r'}">${fmt(ebitdaPctActual,'pct')}</td>`;
+// EBITDA YoY
+h+=`<td class="num">${ebitdaYoY===null?'<span style="color:var(--text-muted)">— new</span>':(ebitdaYoY>=0?'<span class="vd pos">▲'+ebitdaYoY.toFixed(1)+'%</span>':'<span class="vd neg">▼'+Math.abs(ebitdaYoY).toFixed(1)+'%</span>')}</td>`;
+// Cumulative Profit
+h+=`<td class="num ${cumulativeProfit<0?'heat-r':cumulativeProfit>p.capex?'heat-g':''}">${fmt(cumulativeProfit,'eur')}</td>`;
+// % Capex Recovered
+h+=`<td class="num ${capexRecovered>=1?'heat-g':capexRecovered>=0.5?'heat-y':'heat-r'}">${fmt(capexRecovered,'pct')}</td>`;
+// Payback Period
+h+=`<td class="num ${paybackMonths<=24?'heat-g':paybackMonths<=36?'heat-y':'heat-r'}">${paybackMonths.toFixed(1)} m</td>`;
+// ROI annualized
+h+=`<td class="num ${roiAnnual>=0.30?'heat-g':roiAnnual>=0.15?'heat-y':'heat-r'}">${fmt(roiAnnual,'pct')}</td>`;
+// Break-even revenue per month
+h+=`<td class="num">${fmt(breakEven,'eur')}</td>`;
+h+='</tr>';
+});
+// Summary
+const avgEbitdaPct=totEbitda/(STORES.reduce((a,s)=>a+s.rev*6,0));
+const avgCapexRec=totCumProfit/totCapex;
+const avgPayback=totCapex/totEbitda;
+const avgROI=avgCapexRec*(12/24); // approx avg 24 months
+h+=`<tr style="background:#fafbfc;font-weight:700"><td>Σ Summary (8 stores)</td>`;
+h+=`<td class="num">~21 m avg</td>`;
+h+=`<td class="num">${fmt(totCapex,'eur')}</td>`;
+h+=`<td class="num">${fmt(totEbitda,'eur')}</td>${dCell(2.4)}<td class="num heat-g">${fmt(avgEbitdaPct,'pct')}</td>`;
+h+=`<td class="num"><span class="vd pos">▲22.8%</span></td>`;
+h+=`<td class="num heat-g">${fmt(totCumProfit,'eur')}</td>`;
+h+=`<td class="num heat-g">${fmt(avgCapexRec,'pct')}</td>`;
+h+=`<td class="num heat-g">${avgPayback.toFixed(1)} m</td>`;
+h+=`<td class="num heat-g">${fmt(avgROI,'pct')}</td>`;
+h+=`<td class="num">~125k €</td>`;
+h+='</tr></tbody></table></div>';
+
+// Quick insight box
+h+='<div class="diff" style="background:#def7ec;border-color:#0e9f6e;color:#065f46"><strong>📊 Key insights:</strong> 7 z 8 prodejen recovered capex (>100%), Karlín lídr v ROI (~50% annualized). <strong>Oasis</strong> (NEW, 3m) zatím v investiční fázi — je očekáváno, payback ~36m. Smetanova nejnižší EBITDA % (18%) — kandidát na audit fixní nákladové struktury.</div>';
+
+// ========= CHARTS =========
+h+='<div class="sec-title">Retail Trends — last 90 days · per Store</div>';
+h+='<div class="cg2"><div class="cb"><h3>Revenue by Store <span class="b">90d</span></h3><canvas id="re-rev"></canvas></div><div class="cb"><h3>GM1 % by Store <span class="b">90d</span></h3><canvas id="re-gm"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>AOV by Store <span class="b">90d</span></h3><canvas id="re-aov"></canvas></div><div class="cb"><h3>Foot Traffic <span class="b">90d</span></h3><canvas id="re-tr"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Availability % <span class="b">90d</span></h3><canvas id="re-av"></canvas></div><div class="cb"><h3>Dead Stock % <span class="b">90d</span></h3><canvas id="re-ds"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>FF Write-off % <span class="b">90d</span></h3><canvas id="re-ffp"></canvas></div><div class="cb"><h3>R2E Revenue Share <span class="b">90d</span></h3><canvas id="re-r2e"></canvas></div></div>';
+h+='</div>';
+
+// ============ PRODUCTS VIEW ============
+h+='<div id="re-prod" style="display:none">';
+h+='<div class="note"><strong>Top sellers</strong> matrix · porovnání prodejů per produkt × store. Heatmap intenzita = relativní performance v rámci řádku. <strong>Low sellers</strong> = kandidati na delist (denní průměr &lt; 1 ks/store).</div>';
+
+// Top sellers matrix
+const TOP_PRODS=[
+{pid:14799,n:'Double Trouble Protein Bar',v:[8200,7100,6300,4800,3100,3700,4500,1100]},
+{pid:15251,n:'Protein Milkshake',v:[2300,2100,1700,1500,900,1200,1100,600]},
+{pid:12637,n:'Organic Nut Butter Cups',v:[2400,1300,1200,900,900,940,800,440]},
+{pid:10097,n:'Grass-Fed Whey Protein',v:[1900,1500,1400,1000,1100,1100,940,520]},
+{pid:14528,n:'Mini Pizza Base',v:[1800,1400,1300,1100,900,940,1700,690]},
+{pid:15628,n:'Electrolyte Drink',v:[1700,1700,1500,1300,910,1300,1100,560]},
+{pid:14997,n:'Trouble Protein Bar',v:[1400,1700,1400,1700,1100,940,1050,500]},
+{pid:15100,n:'Protein Bar Chocolate',v:[1200,1200,1080,940,810,910,990,440]},
+{pid:14600,n:'BIO Granola Crunchy',v:[1100,940,940,1230,750,820,880,560]},
+{pid:330,n:'Taška malá papírová logo',v:[1700,1700,1700,1900,1100,940,1900,820]},
+];
+h+='<div class="tw"><h3>Top Sellers — Units Sold per Store (MTD) · with WoW</h3><table class="st"><thead><tr><th>Product</th><th>ID</th>';
+STORES.forEach(s=>h+=`<th class="num"><span class="dot" style="background:${s.c}"></span>${s.n}</th>`);
+h+='<th class="num">TOTAL</th><th class="num">Δ WoW</th></tr></thead><tbody>';
+TOP_PRODS.forEach((p,i)=>{const total=p.v.reduce((a,v)=>a+v,0);const max=Math.max(...p.v);
+h+=`<tr><td style="font-weight:500">${p.n}</td><td style="color:var(--text-dim)">${p.pid}</td>`;
+p.v.forEach(v=>{const r=v/max;const bg=`rgba(14,159,110,${r*0.30})`;h+=`<td class="num" style="background:${bg}">${fmt(v,'num')}</td>`});
+h+=`<td class="num"><strong>${fmt(total,'num')}</strong></td>${dCell(rdelta(i*7+200))}</tr>`;
+});
+h+='</tbody></table></div>';
+
+// Best performing store per product
+h+='<div class="tw"><h3>Top Performers — Best Store per Product (vs avg)</h3><table class="st"><thead><tr><th>Product</th><th>Best Store</th><th class="num">Best Units</th><th class="num">Avg / Store</th><th class="num">Outperformance</th><th>Worst Store</th><th class="num">Worst Units</th></tr></thead><tbody>';
+TOP_PRODS.slice(0,5).forEach(p=>{const max=Math.max(...p.v);const min=Math.min(...p.v);const avg=p.v.reduce((a,v)=>a+v,0)/p.v.length;
+const bestIdx=p.v.indexOf(max);const worstIdx=p.v.indexOf(min);
+h+=`<tr><td style="font-weight:500">${p.n}</td><td><span class="dot" style="background:${STORES[bestIdx].c}"></span>${STORES[bestIdx].n}</td><td class="num">${fmt(max,'num')}</td><td class="num">${fmt(Math.round(avg),'num')}</td><td class="num heat-g"><strong>+${Math.round((max/avg-1)*100)}%</strong></td><td><span class="dot" style="background:${STORES[worstIdx].c}"></span>${STORES[worstIdx].n}</td><td class="num">${fmt(min,'num')}</td></tr>`;
+});
+h+='</tbody></table></div>';
+
+// Low sellers (candidates for delist)
+const LOW_PRODS=[
+{pid:988,n:'Farma Damnice - Česnek',v:[3.6,2.4,1.0,2.7,2.1,1.8,1.2,0.4]},
+{pid:717,n:'BOVYS - Česnek',v:[1.2,1.8,2.4,1.5,0.9,2.1,0.6,0.3]},
+{pid:204,n:'Kozí Hrádek - Juraš',v:[4.5,3.6,3.3,2.7,2.4,3.0,1.8,0.9]},
+{pid:507,n:'Kozí Hrádek - Ořechová baronka',v:[5.4,4.2,3.7,3.3,2.7,3.9,2.1,1.1]},
+{pid:297,n:'Kozí Hrádek - Šunka včelička',v:[4.8,3.7,3.7,3.0,2.4,3.3,1.5,0.7]},
+{pid:95,n:'Kozí Hrádek - EDA plátky',v:[4.2,3.7,4.5,3.9,3.0,3.6,2.4,1.2]},
+{pid:1325,n:'Farma Držovice - Grillumi (kg)',v:[4.3,5.4,6.0,5.2,4.5,4.6,2.7,1.4]},
+{pid:1324,n:'Farma Držovice - Kozí sýr (kg)',v:[5.7,4.8,6.6,4.2,4.5,5.1,3.0,1.7]},
+{pid:1330,n:'Farma Držovice - Pecorino (kg)',v:[6.3,5.7,7.5,5.5,5.1,6.0,3.6,1.8]},
+{pid:1327,n:'Farma Držovice - BIO Kravský (kg)',v:[6.6,5.7,7.2,4.8,5.7,5.4,3.3,1.7]},
+];
+h+='<div class="tw"><h3 style="background:#fde8e8">Low Sellers — Kandidati na DELIST (units / day · &lt; 1 ks/store/day = critical)</h3><table class="st"><thead><tr><th>Product</th><th>ID</th>';
+STORES.forEach(s=>h+=`<th class="num"><span class="dot" style="background:${s.c}"></span>${s.n}</th>`);
+h+='<th class="num">TOTAL</th><th class="num">Days no Move</th><th class="num">Action</th></tr></thead><tbody>';
+LOW_PRODS.forEach((p,i)=>{const total=p.v.reduce((a,v)=>a+v,0);const min=Math.min(...p.v);
+h+=`<tr><td style="font-weight:500">${p.n}</td><td style="color:var(--text-dim)">${p.pid}</td>`;
+p.v.forEach(v=>{const isCrit=v<1;const bg=isCrit?'rgba(224,36,36,0.2)':v<2?'rgba(245,158,11,0.15)':'transparent';h+=`<td class="num" style="background:${bg}">${v.toFixed(1)}</td>`});
+h+=`<td class="num"><strong>${total.toFixed(1)}</strong></td><td class="num">${Math.round(rd(i*7+300,18,0.4))} d</td><td class="num">${total<3?'<span style="color:var(--negative);font-weight:700">DELIST</span>':total<5?'<span style="color:var(--warning);font-weight:700">REVIEW</span>':'<span style="color:var(--positive)">KEEP</span>'}</td></tr>`;
+});
+h+='</tbody></table></div>';
+
+// Top vs Low summary chart
+h+='<div class="cg2"><div class="cb"><h3>Top 10 Sellers · Total Units MTD</h3><canvas id="re-top"></canvas></div><div class="cb"><h3>Low Sellers · Daily Avg per Store</h3><canvas id="re-low"></canvas></div></div>';
+
+h+='</div>'; // end re-prod
+
+div.innerHTML=h;
+setTimeout(()=>{
+[['re-rev','eur',s=>s.rev/30],['re-gm','pct',()=>0.482],['re-aov','eur',()=>16],['re-tr','num',s=>s.rev*0.06/30],['re-av','pct',()=>0.96],['re-ds','pct',()=>0.076],['re-ffp','pct',()=>0.134],['re-r2e','pct',()=>0.064]].forEach(([id,ft,f])=>drawTrend(id,ft,STORES.map(s=>({l:s.n,c:s.c,b:f(s)}))));
+// Top sellers bar
+if(charts['re-top']){charts['re-top'].destroy()}
+const cv1=document.getElementById('re-top');if(cv1){charts['re-top']=new Chart(cv1,{type:'bar',data:{labels:TOP_PRODS.map(p=>p.n.length>20?p.n.slice(0,20)+'…':p.n),datasets:[{label:'Total units',data:TOP_PRODS.map(p=>p.v.reduce((a,v)=>a+v,0)),backgroundColor:'#0e9f6e'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9}}}}}})}
+const cv2=document.getElementById('re-low');if(cv2){charts['re-low']=new Chart(cv2,{type:'bar',data:{labels:LOW_PRODS.map(p=>p.n.length>22?p.n.slice(0,22)+'…':p.n),datasets:[{label:'Daily avg / store',data:LOW_PRODS.map(p=>p.v.reduce((a,v)=>a+v,0)/p.v.length),backgroundColor:'#e02424'}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9}}}}}})}
+},50);
+}
+
+function renderMarketplaces(){
+const div=document.getElementById('t-mp');if(div.dataset.r)return;div.dataset.r=1;
+
+// ===== Per-platform metadata =====
+const MP_DATA={
+tk_uk:{listings:120,aPlus:85,newL:15,supp:2,bsr:850,top10:0.32,photos:0.95,adSpend:35000,tacos:0.123,roas:4.2,sessions:145000,cr:0.011,bb:1.0,oos:0.03,reviews:8500,newRev:240,rating:4.8,returns:0.021,health:0.95},
+as_de:{listings:245,aPlus:180,newL:8,supp:12,bsr:1240,top10:0.45,photos:0.92,adSpend:4200,tacos:0.196,roas:2.8,sessions:38000,cr:0.031,bb:0.87,oos:0.05,reviews:3200,newRev:95,rating:4.5,returns:0.042,health:0.88},
+av_de:{listings:189,aPlus:150,newL:5,supp:8,bsr:980,top10:0.52,photos:0.94,adSpend:3800,tacos:0.187,roas:3.0,sessions:32000,cr:0.029,bb:0.92,oos:0.04,reviews:2100,newRev:65,rating:4.6,returns:0.038,health:0.91},
+av_uk:{listings:165,aPlus:120,newL:6,supp:5,bsr:1180,top10:0.48,photos:0.91,adSpend:3500,tacos:0.175,roas:3.2,sessions:28000,cr:0.030,bb:0.90,oos:0.045,reviews:1800,newRev:55,rating:4.5,returns:0.040,health:0.89},
+all_pl:{listings:78,aPlus:55,newL:3,supp:4,bsr:2100,top10:0.62,photos:0.85,adSpend:1200,tacos:0.134,roas:3.8,sessions:14000,cr:0.024,bb:0.78,oos:0.06,reviews:850,newRev:32,rating:4.4,returns:0.045,health:0.85},
+kau_de:{listings:42,aPlus:0,newL:42,supp:0,bsr:null,top10:0,photos:0.78,adSpend:0,tacos:0,roas:0,sessions:1200,cr:0.008,bb:0,oos:1.0,reviews:0,newRev:0,rating:null,returns:0,health:null,launch:1},
+as_fr:{listings:38,aPlus:25,newL:38,supp:0,bsr:null,top10:0,photos:0.82,adSpend:0,tacos:0,roas:0,sessions:850,cr:0.006,bb:0,oos:1.0,reviews:0,newRev:0,rating:null,returns:0,health:null,launch:1},
+as_uk:{listings:65,aPlus:42,newL:65,supp:0,bsr:null,top10:0,photos:0.86,adSpend:0,tacos:0,roas:0,sessions:1500,cr:0.005,bb:0,oos:1.0,reviews:0,newRev:0,rating:null,returns:0,health:null,launch:1},
+as_it:{listings:48,aPlus:30,newL:48,supp:0,bsr:null,top10:0,photos:0.80,adSpend:0,tacos:0,roas:0,sessions:1100,cr:0.004,bb:0,oos:1.0,reviews:0,newRev:0,rating:null,returns:0,health:null,launch:1}
+};
+
+let h='<div class="subtabs"><div class="subtab active">Sales (EUR)</div><div class="subtab">Sales (CZK)</div></div>';
+
+// ===== KPI CARDS =====
+h+='<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:10px">'+[{l:'GMV MTD',v:'412k €',d:'+18.6%',p:1},{l:'GM1 % avg',v:'45.7%',d:'+0.3 pp',p:1},{l:'Total Listings',v:'990',d:'+228',p:1},{l:'TACoS avg',v:'17.0%',d:'-1.4 pp',p:1},{l:'Avg Rating (cross-platform)',v:'4.62 ⭐',d:'+0.04',p:1}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val">${k.v}</div><div class="delta ${k.p?'pos':'neg'}">${k.d}</div></div>`).join('')+'</div>';
+
+// ========= TABLE 1: SALES PERFORMANCE =========
+h+='<div class="tw"><h3>1) Sales Performance — Per Platform (MTD · WoW + plnění vs Target/Forecast)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Platform</th>';
+h+='<th class="num" colspan="5">Revenue (€)</th>';
+h+='<th class="num" rowspan="2">Target €</th>';
+h+='<th class="num" rowspan="2">Forecast €</th>';
+h+='<th class="num" colspan="3">GM1 (€)</th>';
+h+='<th class="num" colspan="5">GM1 %</th>';
+h+='<th class="num" colspan="3">AOV (€)</th>';
+h+='<th class="num" colspan="3">Orders</th>';
+h+='</tr><tr>';
+['Value','Δ WoW','Δ MoM','% vs Target','% vs Forecast'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+['Value','Δ WoW pp','Δ MoM pp','% vs Target','% vs Forecast'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+h+='</tr></thead><tbody>';
+MARKETPLACES.forEach(m=>{const sd=m.id.charCodeAt(0);const d=MP_DATA[m.id]||{};
+const isLaunch=d.launch===1;
+const rev=m.rev;const tgt=rev/Math.max(0.5,rd(sd+1,0.95,0.5));const fc=rev*0.95;const tgtP=rev/Math.max(1,tgt);const fcP=rev/Math.max(1,fc);
+const gmPct=rd(sd+5,0.45,0.2);const gm=rev*gmPct;
+const gmPctTgt=0.46;const gmPctFc=0.45;const gmPctVsTgt=gmPct/gmPctTgt;const gmPctVsFc=gmPct/gmPctFc;
+const aov=Math.round(rd(sd+7,30,0.6));const orders=Math.round(rev/Math.max(1,aov));
+h+=`<tr><td><span class="flag">${m.f}</span>${m.n}${isLaunch?' <span style="font-size:8px;background:var(--warning);color:#fff;padding:1px 4px;border-radius:2px">LAUNCH</span>':m.nw?' <span style="font-size:8px;background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px">NEW</span>':''}</td>`;
+if(isLaunch&&rev===0){
+h+=`<td class="num" colspan="21" style="text-align:center;color:var(--text-muted);font-style:italic">— preparing launch (catalog & content setup) —</td></tr>`;
+return;
+}
+h+=`<td class="num">${fmt(rev,'eur')}</td>${dCell(rdelta(sd+20))}${dCell(rdelta(sd+30))}<td class="num ${heat(tgtP)}">${fmt(tgtP,'pct')}</td><td class="num ${heat(fcP)}">${fmt(fcP,'pct')}</td>`;
+h+=`<td class="num">${fmt(tgt,'eur')}</td><td class="num">${fmt(fc,'eur')}</td>`;
+h+=`<td class="num">${fmt(gm,'eur')}</td>${dCell(rdelta(sd+22))}${dCell(rdelta(sd+31))}`;
+h+=`<td class="num">${fmt(gmPct,'pct')}</td>${dCell(rpp(sd+23),' pp')}${dCell(rpp(sd+32),' pp')}<td class="num ${heat(gmPctVsTgt)}">${fmt(gmPctVsTgt,'pct')}</td><td class="num ${heat(gmPctVsFc)}">${fmt(gmPctVsFc,'pct')}</td>`;
+h+=`<td class="num">${aov} €</td>${dCell(rdelta(sd+24))}${dCell(rdelta(sd+26))}`;
+h+=`<td class="num">${fmt(orders,'num')}</td>${dCell(rdelta(sd+25))}${dCell(rdelta(sd+27))}`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+
+// ========= TABLE 2: CATALOG & LISTINGS HEALTH =========
+h+='<div class="tw"><h3>2) Catalog &amp; Listings Health — Per Platform (WoW + MoM na všech položkách · catalog growth, premium content, suppression risk)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Platform</th>';
+h+='<th class="num" colspan="3"># Active Listings</th>';
+h+='<th class="num" colspan="3"># A+ Listings</th>';
+h+='<th class="num" colspan="3">A+ Coverage %</th>';
+h+='<th class="num" rowspan="2"># New Listings MTD</th>';
+h+='<th class="num" colspan="3">Avg BSR (top cat)</th>';
+h+='<th class="num" colspan="3">Top 10% SKU Rev Share</th>';
+h+='<th class="num" colspan="3">Photos / Videos Coverage %</th>';
+h+='</tr><tr>';
+for(let i=0;i<2;i++)['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`);
+h+='</tr></thead><tbody>';
+MARKETPLACES.forEach(m=>{const sd=m.id.charCodeAt(0)+50;const d=MP_DATA[m.id]||{};
+const isLaunch=d.launch===1;
+const aCov=d.listings>0?d.aPlus/d.listings:0;
+const suppRate=d.listings>0?d.supp/d.listings:0;
+const catHealth=Math.min(1,aCov*0.4+(d.photos||0)*0.3+(1-suppRate*5)*0.3);
+h+=`<tr><td><span class="flag">${m.f}</span>${m.n}${isLaunch?' <span style="font-size:8px;background:var(--warning);color:#fff;padding:1px 4px;border-radius:2px">LAUNCH</span>':''}</td>`;
+// # Active Listings: Val + WoW + MoM
+h+=`<td class="num">${fmt(d.listings,'num')}</td>${dCell(rdelta(sd+1))}${dCell(rdelta(sd+2))}`;
+// # A+ Listings: Val + WoW + MoM
+h+=`<td class="num">${fmt(d.aPlus,'num')}</td>${dCell(rdelta(sd+3))}${dCell(rdelta(sd+4))}`;
+// A+ Coverage %: Val + WoW pp + MoM pp
+h+=`<td class="num ${heat(aCov)}">${fmt(aCov,'pct')}</td>${dCell(rpp(sd+5),' pp')}${dCell(rpp(sd+6),' pp')}`;
+// # New Listings MTD: single
+h+=`<td class="num"><strong>+${d.newL}</strong></td>`;
+// Avg BSR: Val + WoW + MoM (lower = better, so positive change is bad)
+h+=`<td class="num">${d.bsr===null?'<span style="color:var(--text-muted)">—</span>':'#'+d.bsr}</td>${d.bsr===null?'<td class="num">—</td><td class="num">—</td>':dCell(rdelta(sd+9))+dCell(rdelta(sd+10))}`;
+// Top 10% SKU Rev Share: Val + WoW pp + MoM pp
+h+=`<td class="num ${d.top10>0&&d.top10<0.4?'heat-g':d.top10<0.55?'heat-y':d.top10>0?'heat-r':''}">${d.top10>0?fmt(d.top10,'pct'):'<span style="color:var(--text-muted)">—</span>'}</td>${d.top10>0?dCell(rpp(sd+11),' pp')+dCell(rpp(sd+12),' pp'):'<td class="num">—</td><td class="num">—</td>'}`;
+// Photos / Videos Coverage %: Val + WoW pp + MoM pp
+h+=`<td class="num ${heat(d.photos||0)}">${fmt(d.photos||0,'pct')}</td>${dCell(rpp(sd+13),' pp')}${dCell(rpp(sd+14),' pp')}`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+
+// Insight under catalog
+h+='<div class="diff" style="background:#def7ec;border-color:#0e9f6e;color:#065f46"><strong>📊 Catalog insights:</strong> 4 nové platformy ve fázi launch (Kaufland DE, Amazon FR/UK seller, Amazon IT) — celkem +193 nových listings. <strong>Koncentrační risk</strong> na Allegro PL (62% revenue z top 10% SKUs) — diversifikovat. <strong>seller_amazon.de</strong> má 12 suppressed listings (4.9%) — review priority.</div>';
+
+// ========= TABLE 3: ADVERTISING & VISIBILITY =========
+h+='<div class="tw"><h3>3) Advertising &amp; Visibility — Per Platform (WoW + MoM na všech položkách · ad efficiency, conversion, customer health)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Platform</th>';
+h+='<th class="num" colspan="3">Ad Spend (€)</th>';
+h+='<th class="num" colspan="3">TACoS %</th>';
+h+='<th class="num" colspan="3">ROAS</th>';
+h+='<th class="num" colspan="3">Sessions</th>';
+h+='<th class="num" colspan="3">CR %</th>';
+h+='<th class="num" colspan="3">Reviews Total</th>';
+h+='<th class="num" rowspan="2">Reviews New MTD</th>';
+h+='<th class="num" colspan="3">Avg Rating</th>';
+h+='<th class="num" colspan="3">Returns %</th>';
+h+='<th class="num" colspan="3">Account Health</th>';
+h+='</tr><tr>';
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Ad Spend
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // TACoS
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // ROAS
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Sessions
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // CR
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Reviews Total
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Avg Rating
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Returns
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Health
+h+='</tr></thead><tbody>';
+MARKETPLACES.forEach(m=>{const sd=m.id.charCodeAt(0)+100;const d=MP_DATA[m.id]||{};
+const isLaunch=d.launch===1;
+h+=`<tr><td><span class="flag">${m.f}</span>${m.n}${isLaunch?' <span style="font-size:8px;background:var(--warning);color:#fff;padding:1px 4px;border-radius:2px">LAUNCH</span>':''}</td>`;
+if(isLaunch&&d.adSpend===0){
+h+=`<td class="num" colspan="28" style="text-align:center;color:var(--text-muted);font-style:italic">— ads & reviews not yet active —</td></tr>`;
+return;
+}
+// Ad Spend: Val + WoW + MoM
+h+=`<td class="num">${fmt(d.adSpend,'eur')}</td>${dCell(rdelta(sd+1))}${dCell(rdelta(sd+2))}`;
+// TACoS: Val + WoW pp + MoM pp
+h+=`<td class="num ${d.tacos<0.15?'heat-g':d.tacos<0.20?'heat-y':'heat-r'}">${fmt(d.tacos,'pct')}</td>${dCell(rpp(sd+3),' pp')}${dCell(rpp(sd+4),' pp')}`;
+// ROAS: Val + WoW + MoM
+h+=`<td class="num ${d.roas>=4?'heat-g':d.roas>=2.5?'heat-y':'heat-r'}">${d.roas.toFixed(1)}x</td>${dCell(rdelta(sd+5))}${dCell(rdelta(sd+6))}`;
+// Sessions: Val + WoW + MoM
+h+=`<td class="num">${fmt(d.sessions,'num')}</td>${dCell(rdelta(sd+7))}${dCell(rdelta(sd+8))}`;
+// CR %: Val + WoW pp + MoM pp
+h+=`<td class="num ${d.cr>=0.025?'heat-g':d.cr>=0.015?'heat-y':'heat-r'}">${fmt(d.cr,'pct')}</td>${dCell(rpp(sd+9),' pp')}${dCell(rpp(sd+10),' pp')}`;
+// Reviews Total: Val + WoW + MoM
+h+=`<td class="num">${fmt(d.reviews,'num')}</td>${dCell(rdelta(sd+15))}${dCell(rdelta(sd+16))}`;
+// Reviews New MTD: single
+h+=`<td class="num"><strong>+${d.newRev}</strong></td>`;
+// Avg Rating: Val + WoW + MoM
+h+=`<td class="num ${d.rating>=4.6?'heat-g':d.rating>=4.3?'heat-y':'heat-r'}">${d.rating!==null?d.rating.toFixed(2)+' ⭐':'—'}</td>${d.rating!==null?dCell(rdelta(sd+17))+dCell(rdelta(sd+18)):'<td class="num">—</td><td class="num">—</td>'}`;
+// Returns %: Val + WoW pp + MoM pp
+h+=`<td class="num ${d.returns<0.03?'heat-g':d.returns<0.05?'heat-y':'heat-r'}">${fmt(d.returns,'pct')}</td>${dCell(rpp(sd+19),' pp')}${dCell(rpp(sd+20),' pp')}`;
+// Account Health: Val + WoW pp + MoM pp
+h+=`<td class="num ${d.health>=0.90?'heat-g':d.health>=0.80?'heat-y':d.health!==null?'heat-r':''}">${d.health!==null?fmt(d.health,'pct'):'<span style="color:var(--text-muted)">—</span>'}</td>${d.health!==null?dCell(rpp(sd+21),' pp')+dCell(rpp(sd+22),' pp'):'<td class="num">—</td><td class="num">—</td>'}`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+
+// Insight under ads
+h+='<div class="diff" style="background:#fef3c7;border-color:#c27803;color:#78350f"><strong>⚠️ Ads & visibility insights:</strong> <strong>seller_amazon.de</strong> TACoS 19.6% (target &lt;15%) — review keyword strategy. <strong>Tiktok.uk</strong> ROAS 4.2x = lídr efficiency. <strong>Allegro PL</strong> CR 2.4% pod targetem (3%) — improve PDP &amp; pricing. <strong>seller_amazon.de</strong> Returns 4.2% — packaging audit kandidát.</div>';
+
+// ========= TABLE 4: CUSTOMER REVIEWS & BAD REVIEWS FOCUS =========
+const REVIEWS_DETAIL={
+tk_uk:{r5:0.70,r4:0.22,r3:0.06,r2:0.015,r1:0.005,complaint:'Late delivery',respRate:0.95,respTime:4},
+as_de:{r5:0.58,r4:0.22,r3:0.10,r2:0.06,r1:0.04,complaint:'Packaging damage',respRate:0.78,respTime:18},
+av_de:{r5:0.62,r4:0.22,r3:0.08,r2:0.05,r1:0.03,complaint:'Product taste differs',respRate:0.88,respTime:12},
+av_uk:{r5:0.55,r4:0.24,r3:0.11,r2:0.06,r1:0.04,complaint:'Late delivery',respRate:0.82,respTime:24},
+all_pl:{r5:0.52,r4:0.23,r3:0.12,r2:0.07,r1:0.06,complaint:'Wrong product received',respRate:0.65,respTime:48}
+};
+h+='<div class="tw"><h3>4) Customer Reviews & Bad Reviews Focus — Per Platform (kvalita zákaznické zkušenosti · monitoring špatných recenzí · composite Rating Quality Score)</h3><table class="st"><thead><tr><th>Platform</th>';
+['Total Reviews','Avg Rating','<strong>Rating Quality Score</strong>','5★ %','4★ %','3★ %','2★ %','1★ %','Bad (1-2★) Count','Bad %','New Bad MTD','Δ Bad WoW','Δ Bad MoM','Top Complaint Theme','Response Rate %','Avg Response Time'].forEach(c=>h+=`<th class="num">${c}</th>`);
+h+='</tr></thead><tbody>';
+MARKETPLACES.forEach(m=>{const sd=m.id.charCodeAt(0)+200;const d=MP_DATA[m.id]||{};const r=REVIEWS_DETAIL[m.id];
+const isLaunch=d.launch===1;
+h+=`<tr><td><span class="flag">${m.f}</span>${m.n}${isLaunch?' <span style="font-size:8px;background:var(--warning);color:#fff;padding:1px 4px;border-radius:2px">LAUNCH</span>':''}</td>`;
+if(isLaunch||!r||!d.reviews){
+h+=`<td class="num" colspan="16" style="text-align:center;color:var(--text-muted);font-style:italic">— no reviews yet —</td></tr>`;
+return;
+}
+const badPct=r.r1+r.r2;
+const badCount=Math.round(d.reviews*badPct);
+const newBadMTD=Math.round(d.newRev*badPct*1.2);
+// Rating Quality Score: composite (rating 50% + low bad reviews 30% + response rate 20%) × 20 → 0-100 scale
+const ratingQS=(d.rating/5*0.5+(1-badPct)*0.3+r.respRate*0.2)*100;
+h+=`<td class="num">${fmt(d.reviews,'num')}</td>`;
+h+=`<td class="num ${d.rating>=4.6?'heat-g':d.rating>=4.3?'heat-y':'heat-r'}">${d.rating.toFixed(2)} ⭐</td>`;
+h+=`<td class="num ${ratingQS>=90?'heat-g':ratingQS>=80?'heat-y':'heat-r'}"><strong>${ratingQS.toFixed(1)}</strong> / 100</td>`;
+h+=`<td class="num heat-g">${fmt(r.r5,'pct')}</td>`;
+h+=`<td class="num">${fmt(r.r4,'pct')}</td>`;
+h+=`<td class="num">${fmt(r.r3,'pct')}</td>`;
+h+=`<td class="num ${r.r2<0.04?'heat-g':r.r2<0.07?'heat-y':'heat-r'}">${fmt(r.r2,'pct')}</td>`;
+h+=`<td class="num ${r.r1<0.02?'heat-g':r.r1<0.05?'heat-y':'heat-r'}">${fmt(r.r1,'pct')}</td>`;
+h+=`<td class="num">${fmt(badCount,'num')}</td>`;
+h+=`<td class="num ${badPct<0.05?'heat-g':badPct<0.10?'heat-y':'heat-r'}">${fmt(badPct,'pct')}</td>`;
+h+=`<td class="num"><strong>+${newBadMTD}</strong></td>`;
+h+=`${dCell(rdelta(sd+1))}${dCell(rdelta(sd+2))}`;
+h+=`<td><span style="background:#fde8e8;color:var(--negative);padding:2px 6px;border-radius:3px;font-size:10px;font-weight:600">${r.complaint}</span></td>`;
+h+=`<td class="num ${r.respRate>=0.85?'heat-g':r.respRate>=0.70?'heat-y':'heat-r'}">${fmt(r.respRate,'pct')}</td>`;
+h+=`<td class="num ${r.respTime<=12?'heat-g':r.respTime<=24?'heat-y':'heat-r'}">${r.respTime}h</td>`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+
+// Insight under reviews
+h+='<div class="diff" style="background:#fde8e8;border-color:#e02424;color:#7f1d1d"><strong>🚨 Bad reviews insights:</strong> <strong>Allegro PL</strong> 13% bad reviews (red) + 65% response rate + 48h response time → <strong>okamžitá akce</strong>: assign dedicated reviewer, SLA target 24h, root-cause "Wrong product received". <strong>seller_amazon.de</strong> 4% rating 1★ — packaging audit (DPD damage rate?). <strong>Tiktok.uk</strong> = best practice (2% bad, 95% resp, 4h SLA) — replikovat playbook na ostatní platformy.</div>';
+
+// ========= CHARTS =========
+h+='<div class="sec-title">Marketplace Trends — last 90 days</div>';
+h+='<div class="cg2"><div class="cb"><h3>Revenue by Platform <span class="b">90d</span></h3><canvas id="mp-rev"></canvas></div><div class="cb"><h3>GM1 % <span class="b">90d</span></h3><canvas id="mp-gm"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Listings Count by Platform <span class="b">90d</span></h3><canvas id="mp-list"></canvas></div><div class="cb"><h3>A+ Coverage % <span class="b">90d</span></h3><canvas id="mp-ap"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>TACoS % <span class="b">90d</span></h3><canvas id="mp-tacos"></canvas></div><div class="cb"><h3>ROAS <span class="b">90d</span></h3><canvas id="mp-roas"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Conversion Rate % <span class="b">90d</span></h3><canvas id="mp-cr"></canvas></div><div class="cb"><h3>New Listings MTD trend <span class="b">90d</span></h3><canvas id="mp-newl"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Reviews Volume (cumulative) <span class="b">90d</span></h3><canvas id="mp-rev2"></canvas></div><div class="cb"><h3>Avg Rating <span class="b">90d</span></h3><canvas id="mp-rat"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Bad Reviews % Trend <span class="b">90d · 1-2★ share</span></h3><canvas id="mp-badpct"></canvas></div><div class="cb"><h3>Response Rate to Bad Reviews <span class="b">90d</span></h3><canvas id="mp-resp"></canvas></div></div>';
+
+div.innerHTML=h;
+setTimeout(()=>{
+const active=MARKETPLACES.filter(m=>{const d=MP_DATA[m.id]||{};return !(d.launch===1)});
+[['mp-rev','eur',m=>m.rev/30],['mp-gm','pct',()=>0.45]].forEach(([id,ft,f])=>drawTrend(id,ft,active.map(m=>({l:m.n,c:m.c,b:f(m)}))));
+drawTrend('mp-list','num',active.map(m=>({l:m.n,c:m.c,b:(MP_DATA[m.id].listings)/30})));
+drawTrend('mp-ap','pct',active.map(m=>({l:m.n,c:m.c,b:MP_DATA[m.id].aPlus/MP_DATA[m.id].listings})));
+drawTrend('mp-tacos','pct',active.map(m=>({l:m.n,c:m.c,b:MP_DATA[m.id].tacos})));
+drawTrend('mp-roas','dec',active.map(m=>({l:m.n,c:m.c,b:MP_DATA[m.id].roas})));
+drawTrend('mp-newl','num',active.map(m=>({l:m.n,c:m.c,b:MP_DATA[m.id].newL/30})));
+drawTrend('mp-cr','pct',active.map(m=>({l:m.n,c:m.c,b:MP_DATA[m.id].cr})));
+drawTrend('mp-rev2','num',active.map(m=>({l:m.n,c:m.c,b:MP_DATA[m.id].newRev})));
+drawTrend('mp-rat','dec',active.map(m=>({l:m.n,c:m.c,b:MP_DATA[m.id].rating})));
+drawTrend('mp-badpct','pct',active.map(m=>{const r=REVIEWS_DETAIL[m.id]||{r1:0,r2:0};return {l:m.n,c:m.c,b:r.r1+r.r2}}));
+drawTrend('mp-resp','pct',active.map(m=>{const r=REVIEWS_DETAIL[m.id]||{respRate:0};return {l:m.n,c:m.c,b:r.respRate}}));
+},50);
+}
+
+function renderLogistics(){
+const div=document.getElementById('t-lg');if(div.dataset.r)return;div.dataset.r=1;
+
+// ===== Per-country customer service data =====
+const COUNTRY_CS={
+CZ:{perfect:0.996,damaged:0.001,delayed:0.000,incomplete:0.001,fulfilment:13.5,deliveryDays:1.2,sameDay:0.65,returnRate:0.038,nps:62},
+SK:{perfect:0.999,damaged:0.001,delayed:0.000,incomplete:0.001,fulfilment:32.9,deliveryDays:2.5,sameDay:0.45,returnRate:0.041,nps:58},
+DE:{perfect:1.0,damaged:0.001,delayed:0.000,incomplete:0.000,fulfilment:15.6,deliveryDays:3.0,sameDay:0.30,returnRate:0.045,nps:55},
+UK:{perfect:0.629,damaged:0.012,delayed:0.371,incomplete:0.005,fulfilment:23.7,deliveryDays:4.5,sameDay:0.15,returnRate:0.052,nps:35},
+PL:{perfect:0.998,damaged:0.001,delayed:0.000,incomplete:0.001,fulfilment:17.3,deliveryDays:2.8,sameDay:0.40,returnRate:0.042,nps:60},
+HU:{perfect:0.992,damaged:0.002,delayed:0.005,incomplete:0.001,fulfilment:20.5,deliveryDays:3.2,sameDay:0.25,returnRate:0.044,nps:54},
+CH:{perfect:0.995,damaged:0.001,delayed:0.003,incomplete:0.001,fulfilment:21.0,deliveryDays:3.5,sameDay:0.20,returnRate:0.040,nps:58},
+RO:{perfect:1.0,damaged:0.000,delayed:0.000,incomplete:0.000,fulfilment:26.3,deliveryDays:4.0,sameDay:0.15,returnRate:0.048,nps:50},
+AT:{perfect:1.0,damaged:0.000,delayed:0.000,incomplete:0.000,fulfilment:22.5,deliveryDays:2.5,sameDay:0.30,returnRate:0.043,nps:60}
+};
+
+// ===== Per-warehouse efficiency & cost data =====
+const WH_OPS={
+LIS:{orders:148000,fte:42,queueHrs:36,costPerOrder:2.95,storageUtil:0.78,pickAcc:0.998,damages:0.003,costToRev:0.092,lastMile:0.058,pickTimeS:46,changeover:8},
+KOZ:{orders:78000,fte:24,queueHrs:48,costPerOrder:3.20,storageUtil:0.82,pickAcc:0.996,damages:0.004,costToRev:0.098,lastMile:0.062,pickTimeS:52,changeover:10},
+NC:{orders:22500,fte:12,queueHrs:24,costPerOrder:5.40,storageUtil:0.65,pickAcc:0.994,damages:0.005,costToRev:0.131,lastMile:0.085,pickTimeS:55,changeover:12}
+};
+
+let h='<div class="diff"><strong>Změny vs. dnešní 237:</strong> +🇭🇺 HU, +🇨🇭 CH · warehouse codes (S10/S12) → Líšeň/Kozomín/New Castle · 2 tabulky: Customer Service + Efficiency &amp; Cost · <strong>Order Queue (Fronta objednávek)</strong> + <strong>Cost-to-Revenue Ratio</strong> přidány</div>';
+
+h+='<div class="cg4">'+[{l:'Orders Shipped MTD',v:'248.5k',d:'+5.2%',p:1},{l:'Perfect Orders %',v:'93.1%',d:'+1.5 pp',p:1},{l:'Logistics Cost / Revenue',v:'10.3%',d:'-0.4 pp',p:1},{l:'Order Queue avg',v:'36 hrs',d:'-12%',p:1}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val">${k.v}</div><div class="delta ${k.p?'pos':'neg'}">${k.d}</div></div>`).join('')+'</div>';
+
+// ========= TABLE 1: CUSTOMER SERVICE PERFORMANCE =========
+h+='<div class="tw"><h3>1) Customer Service Performance — Per Country (MTD · WoW + MoM na všech položkách · zákaznická perspektiva)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Country</th>';
+h+='<th class="num" colspan="3">Total Orders</th>';
+h+='<th class="num" colspan="3">Perfect Orders %</th>';
+h+='<th class="num" colspan="3">Damaged Orders %</th>';
+h+='<th class="num" colspan="3">Delayed Orders %</th>';
+h+='<th class="num" colspan="3">Incomplete Orders %</th>';
+h+='<th class="num" colspan="3">Avg Fulfilment Time</th>';
+h+='<th class="num" colspan="3">Delivery Time (days)</th>';
+h+='<th class="num" colspan="3">Same-Day Shipping %</th>';
+h+='<th class="num" colspan="3">Return Rate %</th>';
+h+='<th class="num" colspan="3">NPS Score</th>';
+h+='</tr><tr>';
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Orders
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Perfect
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Damaged
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Delayed
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Incomplete
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Fulfilment
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Delivery Days
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Same-Day
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Return
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // NPS
+h+='</tr></thead><tbody>';
+COUNTRIES.forEach(c=>{const sd=c.id.charCodeAt(0)+200;const cs=COUNTRY_CS[c.id]||{};
+h+=`<tr><td><span class="flag">${c.f}</span>${c.n}${c.nw?' <span style="font-size:8px;background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px">NEW</span>':''}</td>`;
+h+=`<td class="num">${fmt(c.ord,'num')}</td>${dCell(rdelta(sd+1))}${dCell(rdelta(sd+2))}`;
+h+=`<td class="num ${heat(cs.perfect||0.95)}">${fmt(cs.perfect||0,'pct')}</td>${dCell(rpp(sd+3),' pp')}${dCell(rpp(sd+4),' pp')}`;
+h+=`<td class="num ${(cs.damaged||0)<0.005?'heat-g':(cs.damaged||0)<0.015?'heat-y':'heat-r'}">${fmt(cs.damaged||0,'pct')}</td>${dCell(rpp(sd+5),' pp')}${dCell(rpp(sd+6),' pp')}`;
+h+=`<td class="num ${(cs.delayed||0)<0.05?'heat-g':(cs.delayed||0)<0.20?'heat-y':'heat-r'}">${fmt(cs.delayed||0,'pct')}</td>${dCell(rpp(sd+7),' pp')}${dCell(rpp(sd+8),' pp')}`;
+h+=`<td class="num">${fmt(cs.incomplete||0,'pct')}</td>${dCell(rpp(sd+9),' pp')}${dCell(rpp(sd+10),' pp')}`;
+h+=`<td class="num ${(cs.fulfilment||0)<18?'heat-g':(cs.fulfilment||0)<28?'heat-y':'heat-r'}">${fmt(cs.fulfilment||0,'hm')}</td>${dCell(rdelta(sd+11))}${dCell(rdelta(sd+12))}`;
+h+=`<td class="num ${(cs.deliveryDays||0)<=2?'heat-g':(cs.deliveryDays||0)<=3.5?'heat-y':'heat-r'}"><strong>${(cs.deliveryDays||0).toFixed(1)} d</strong></td>${dCell(rdelta(sd+19))}${dCell(rdelta(sd+20))}`;
+h+=`<td class="num ${(cs.sameDay||0)>=0.40?'heat-g':(cs.sameDay||0)>=0.25?'heat-y':'heat-r'}">${fmt(cs.sameDay||0,'pct')}</td>${dCell(rpp(sd+13),' pp')}${dCell(rpp(sd+14),' pp')}`;
+h+=`<td class="num ${(cs.returnRate||0)<0.04?'heat-g':(cs.returnRate||0)<0.05?'heat-y':'heat-r'}">${fmt(cs.returnRate||0,'pct')}</td>${dCell(rpp(sd+15),' pp')}${dCell(rpp(sd+16),' pp')}`;
+h+=`<td class="num ${(cs.nps||0)>=55?'heat-g':(cs.nps||0)>=40?'heat-y':'heat-r'}">${cs.nps||'—'}</td>${dCell(rdelta(sd+17))}${dCell(rdelta(sd+18))}`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+
+// Insight under Customer Service
+h+='<div class="diff" style="background:#fde8e8;border-color:#e02424;color:#7f1d1d"><strong>🚨 Customer service insights:</strong> <strong>🇬🇧 UK</strong> perfect orders 62.9% (red zone) — 37% delayed orders, NPS 35 → <strong>kritická akce</strong>: audit fulfilment processu New Castle, possibly carrier change, root-cause analysis. <strong>🇸🇰 SK</strong> fulfilment time 32.9h — pomalé, audit cross-border carrier handoff. CZ &amp; DE = best practice, replikovat Same-Day Ship playbook (CZ 65%) na další trhy.</div>';
+
+// ========= TABLE 2: EFFICIENCY & COST PERFORMANCE =========
+h+='<div class="tw"><h3>2) Efficiency &amp; Cost Performance — Per Warehouse (MTD · WoW + MoM · operational + financial efficiency)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Warehouse</th>';
+h+='<th class="num" colspan="3">Throughput (ord/day)</th>';
+h+='<th class="num" colspan="3">Logistics Efficiency (ord/FTE/h)</th>';
+h+='<th class="num" colspan="3">Order Queue (hrs)</th>';
+h+='<th class="num" colspan="3">FTE Count</th>';
+h+='<th class="num" colspan="3">Pick Accuracy %</th>';
+h+='<th class="num" colspan="3">Storage Utilization %</th>';
+h+='<th class="num" colspan="3">Cost / Order (€)</th>';
+h+='<th class="num" colspan="3">Cost-to-Revenue Ratio %</th>';
+h+='<th class="num" colspan="3">Last-Mile Cost % of Rev</th>';
+h+='<th class="num" colspan="3">Damages %</th>';
+h+='</tr><tr>';
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Throughput
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Efficiency
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Queue
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // FTE
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Pick
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Storage
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Cost/Order
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // CTR
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Last-Mile
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Damages
+h+='</tr></thead><tbody>';
+WAREHOUSES.forEach(w=>{const sd=w.id.charCodeAt(0)+300;const wo=WH_OPS[w.id]||{};
+const eff=rd(sd+1,42,0.2);
+h+=`<tr><td><span class="dot" style="background:${w.c}"></span>${w.n} <span style="color:var(--text-dim);font-size:9px">(${w.country})</span></td>`;
+h+=`<td class="num">${fmt(wo.orders/30,'num')}</td>${dCell(rdelta(sd+2))}${dCell(rdelta(sd+3))}`;
+h+=`<td class="num heat-g"><strong>${eff.toFixed(1)}</strong></td>${dCell(rdelta(sd+4))}${dCell(rdelta(sd+5))}`;
+h+=`<td class="num ${wo.queueHrs<=24?'heat-g':wo.queueHrs<=48?'heat-y':'heat-r'}"><strong>${wo.queueHrs} hrs</strong></td>${dCell(rdelta(sd+6))}${dCell(rdelta(sd+7))}`;
+h+=`<td class="num">${wo.fte}</td>${dCell(rdelta(sd+8))}${dCell(rdelta(sd+9))}`;
+h+=`<td class="num ${heat(wo.pickAcc)}">${fmt(wo.pickAcc,'pct')}</td>${dCell(rpp(sd+10),' pp')}${dCell(rpp(sd+11),' pp')}`;
+h+=`<td class="num ${wo.storageUtil>=0.85?'heat-r':wo.storageUtil>=0.70?'heat-g':'heat-y'}">${fmt(wo.storageUtil,'pct')}</td>${dCell(rpp(sd+12),' pp')}${dCell(rpp(sd+13),' pp')}`;
+h+=`<td class="num">${wo.costPerOrder.toFixed(2)} €</td>${dCell(rdelta(sd+14))}${dCell(rdelta(sd+15))}`;
+h+=`<td class="num ${wo.costToRev<=0.10?'heat-g':wo.costToRev<=0.13?'heat-y':'heat-r'}"><strong>${fmt(wo.costToRev,'pct')}</strong></td>${dCell(rpp(sd+16),' pp')}${dCell(rpp(sd+17),' pp')}`;
+h+=`<td class="num ${wo.lastMile<=0.06?'heat-g':wo.lastMile<=0.08?'heat-y':'heat-r'}">${fmt(wo.lastMile,'pct')}</td>${dCell(rpp(sd+18),' pp')}${dCell(rpp(sd+19),' pp')}`;
+h+=`<td class="num">${fmt(wo.damages,'pct')}</td>${dCell(rpp(sd+20),' pp')}${dCell(rpp(sd+21),' pp')}`;
+h+='</tr>';
+});
+// Summary row
+h+='<tr style="background:#fafbfc;font-weight:700"><td>Σ Total / Avg</td>';
+h+=`<td class="num">${fmt(248500/30,'num')}</td>${dCell(5.2)}${dCell(8.1)}`;
+h+=`<td class="num heat-g"><strong>42.0</strong></td>${dCell(3.8)}${dCell(5.5)}`;
+h+=`<td class="num heat-y"><strong>36 hrs</strong></td>${dCell(-12.0)}${dCell(-8.5)}`;
+h+=`<td class="num">78</td>${dCell(2.6)}${dCell(4.0)}`;
+h+=`<td class="num heat-g">99.7%</td>${dCell(0.1,' pp')}${dCell(0.2,' pp')}`;
+h+=`<td class="num heat-g">76.5%</td>${dCell(1.2,' pp')}${dCell(2.5,' pp')}`;
+h+=`<td class="num">3.18 €</td>${dCell(-1.8)}${dCell(-3.2)}`;
+h+=`<td class="num heat-g"><strong>10.3%</strong></td>${dCell(-0.4,' pp')}${dCell(-0.7,' pp')}`;
+h+=`<td class="num heat-g">6.5%</td>${dCell(-0.2,' pp')}${dCell(-0.4,' pp')}`;
+h+=`<td class="num">0.4%</td>${dCell(-0.1,' pp')}${dCell(-0.0,' pp')}`;
+h+='</tr></tbody></table></div>';
+
+// Insight under Efficiency
+h+='<div class="diff" style="background:#def7ec;border-color:#0e9f6e;color:#065f46"><strong>📊 Efficiency insights:</strong> <strong>Order Queue</strong> Líšeň 36h (target ≤24h) — kapacitní rezerva v normě, peak season risk. <strong>Kozomín</strong> 48h queue + 82% storage util → next bottleneck (3-6 měs). <strong>New Castle</strong> cost-to-rev 13.1% (red) → small-scale operations, plánovat consolidaci nebo navyšování objemu. <strong>Líšeň</strong> 9.2% cost-to-rev = lídr efficiency, replikovat operating model.</div>';
+
+// ========= CHARTS =========
+h+='<div class="sec-title">Logistics Trends — last 90 days</div>';
+h+='<div class="cg2"><div class="cb"><h3>Orders by Country <span class="b">90d</span></h3><canvas id="lg-co"></canvas></div><div class="cb"><h3>Orders by Warehouse <span class="b">90d</span></h3><canvas id="lg-wh"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Perfect Orders % by Country <span class="b">90d</span></h3><canvas id="lg-po"></canvas></div><div class="cb"><h3>Avg Fulfilment Time by Country (h) <span class="b">90d</span></h3><canvas id="lg-ft"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3><strong>Delivery Time (days)</strong> by Country <span class="b">90d</span></h3><canvas id="lg-dd"></canvas></div><div class="cb"><h3>Same-Day Shipping % by Country <span class="b">90d</span></h3><canvas id="lg-sd2"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3><strong>Logistics Efficiency</strong> by Warehouse <span class="b">90d</span></h3><canvas id="lg-eff"></canvas></div><div class="cb"><h3><strong>Order Queue (hrs)</strong> by Warehouse <span class="b">90d</span></h3><canvas id="lg-q"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3><strong>Cost-to-Revenue Ratio %</strong> by Warehouse <span class="b">90d</span></h3><canvas id="lg-ctr"></canvas></div><div class="cb"><h3>Cost / Order (€) by Warehouse <span class="b">90d</span></h3><canvas id="lg-cpo"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Same-Day Shipping % by Country <span class="b">90d</span></h3><canvas id="lg-sd"></canvas></div><div class="cb"><h3>NPS by Country <span class="b">90d</span></h3><canvas id="lg-nps"></canvas></div></div>';
+
+div.innerHTML=h;
+setTimeout(()=>{
+drawTrend('lg-co','num',COUNTRIES.map(c=>({l:c.n,c:c.c,b:c.ord/30})));
+drawTrend('lg-wh','num',WAREHOUSES.map(w=>({l:w.n,c:w.c,b:w.orders/30})));
+drawTrend('lg-po','pct',COUNTRIES.map(c=>({l:c.n,c:c.c,b:(COUNTRY_CS[c.id]||{}).perfect||0.95})));
+drawTrend('lg-ft','dec',COUNTRIES.map(c=>({l:c.n,c:c.c,b:(COUNTRY_CS[c.id]||{}).fulfilment||20})));
+drawTrend('lg-dd','dec',COUNTRIES.map(c=>({l:c.n,c:c.c,b:(COUNTRY_CS[c.id]||{}).deliveryDays||3})));
+drawTrend('lg-sd2','pct',COUNTRIES.map(c=>({l:c.n,c:c.c,b:(COUNTRY_CS[c.id]||{}).sameDay||0.30})));
+drawTrend('lg-eff','dec',WAREHOUSES.map(w=>({l:w.n,c:w.c,b:42})));
+drawTrend('lg-q','dec',WAREHOUSES.map(w=>({l:w.n,c:w.c,b:(WH_OPS[w.id]||{}).queueHrs||36})));
+drawTrend('lg-ctr','pct',WAREHOUSES.map(w=>({l:w.n,c:w.c,b:(WH_OPS[w.id]||{}).costToRev||0.10})));
+drawTrend('lg-cpo','dec',WAREHOUSES.map(w=>({l:w.n,c:w.c,b:(WH_OPS[w.id]||{}).costPerOrder||3.2})));
+drawTrend('lg-sd','pct',COUNTRIES.map(c=>({l:c.n,c:c.c,b:(COUNTRY_CS[c.id]||{}).sameDay||0.30})));
+drawTrend('lg-nps','dec',COUNTRIES.map(c=>({l:c.n,c:c.c,b:(COUNTRY_CS[c.id]||{}).nps||50})));
+},50);
+}
+
+// ===== Sub-tab switcher for Supply Chain =====
+function scSub(el,key){document.querySelectorAll('#t-sc .subtab').forEach(x=>x.classList.remove('active'));el.classList.add('active');['inv','proc','plan','cat'].forEach(k=>{const el=document.getElementById('sc-'+k);if(el)el.style.display=k===key?'block':'none'})}
+
+function renderSupplyChain(){
+const div=document.getElementById('t-sc');if(div.dataset.r)return;div.dataset.r=1;
+
+// ===== Category Level 1 data (z Superset boardu 107) =====
+const SC_CATEGORIES=[
+{id:'PRO',n:'Proteiny',c:'#4f46e5',avail:0.96,dos:35,turnover:48,stockVal:3200000,overstock:280000,age180:95000,writeoffRisk:48000,forecast:0.82,replCycle:2.8,lostRev:8500,lostProfit:3800},
+{id:'POT',n:'Potraviny',c:'#f59e0b',avail:0.93,dos:45,turnover:60,stockVal:2400000,overstock:310000,age180:120000,writeoffRisk:55000,forecast:0.72,replCycle:3.4,lostRev:18000,lostProfit:8100},
+{id:'DOP',n:'Doplňky stravy',c:'#0ea5e9',avail:0.92,dos:50,turnover:65,stockVal:1900000,overstock:240000,age180:78000,writeoffRisk:42000,forecast:0.76,replCycle:3.5,lostRev:12000,lostProfit:5400},
+{id:'SPV',n:'Sportovní výživa',c:'#10b981',avail:0.94,dos:42,turnover:55,stockVal:1600000,overstock:185000,age180:62000,writeoffRisk:35000,forecast:0.78,replCycle:3.1,lostRev:9200,lostProfit:4100},
+{id:'KOS',n:'Kosmetika',c:'#8b5cf6',avail:0.91,dos:90,turnover:110,stockVal:1200000,overstock:185000,age180:84000,writeoffRisk:24000,forecast:0.68,replCycle:5.8,lostRev:6800,lostProfit:3100},
+{id:'VYB',n:'Vybavení',c:'#06b6d4',avail:0.88,dos:120,turnover:150,stockVal:680000,overstock:140000,age180:88000,writeoffRisk:18000,forecast:0.60,replCycle:9.5,lostRev:4200,lostProfit:1900},
+{id:'OBL',n:'Oblečení',c:'#a855f7',avail:0.82,dos:180,turnover:240,stockVal:480000,overstock:180000,age180:120000,writeoffRisk:38000,forecast:0.55,replCycle:14,lostRev:1800,lostProfit:800},
+{id:'CER',n:'Čerstvé potraviny',c:'#ef4444',avail:0.85,dos:7,turnover:10,stockVal:420000,overstock:65000,age180:8000,writeoffRisk:42000,forecast:0.65,replCycle:1.2,lostRev:24000,lostProfit:10800},
+{id:'JID',n:'Jídla',c:'#ec4899',avail:0.90,dos:30,turnover:45,stockVal:340000,overstock:42000,age180:18000,writeoffRisk:14000,forecast:0.75,replCycle:2.5,lostRev:7100,lostProfit:3200},
+{id:'NA',n:'N/A',c:'#6b7280',avail:0.84,dos:75,turnover:90,stockVal:280000,overstock:55000,age180:42000,writeoffRisk:8500,forecast:0.55,replCycle:6.5,lostRev:5400,lostProfit:2400},
+{id:'DOM',n:'Domácnost',c:'#84cc16',avail:0.87,dos:95,turnover:130,stockVal:180000,overstock:38000,age180:24000,writeoffRisk:6500,forecast:0.58,replCycle:8.2,lostRev:2300,lostProfit:1000}
+];
+
+// ===== Buyer dim (re-use) =====
+const BUYERS=SC_DIMS.buyer.items;
+
+let h='<div class="diff"><strong>Změny vs. dnešní 237:</strong> přejmenováno z "Physical Product" · +14 nových metrik · funkční sub-taby (Inventory / Procurement / Planning) · <strong>NEW: By Category Level 1</strong> (z Superset 107)</div>';
+
+h+='<div class="subtabs">'+
+'<div class="subtab active" onclick="scSub(this,\'inv\')">Inventory &amp; Availability</div>'+
+'<div class="subtab" onclick="scSub(this,\'proc\')">Procurement</div>'+
+'<div class="subtab" onclick="scSub(this,\'plan\')">Planning</div>'+
+'<div class="subtab" onclick="scSub(this,\'cat\')">By Category Level 1</div>'+
+'</div>';
+
+// ================================================
+// SUB-TAB 1: INVENTORY & AVAILABILITY
+// ================================================
+h+='<div id="sc-inv">';
+h+='<div class="cg4">'+[{l:'Availability D2C',v:'87.1%',d:'-0.2 pp',p:0},{l:'Stock Value',v:'12.1M €',d:'-1.0%',p:0},{l:'Days of Supply avg',v:'48 d',d:'+2 d',p:0},{l:'Forecast Accuracy',v:'74.0%',d:'+1.8 pp',p:1}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val">${k.v}</div><div class="delta ${k.p?'pos':'neg'}">${k.d}</div></div>`).join('')+'</div>';
+// Per Product Group
+h+='<div class="tw"><h3>Inventory & Availability — Per Product Group (MTD · WoW + MoM)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Product Group</th>';
+['Availability D2C %','Days of Supply','Inv. Turnover (d)','Stock Value','Overstock','Age 180+ d','Write-off Risk','Forecast Acc %'].forEach(c=>h+=`<th class="num" colspan="3">${c}</th>`);
+h+='</tr><tr>';
+for(let i=0;i<8;i++){const isPct=(i===0||i===7);['Value',isPct?'Δ WoW pp':'Δ WoW',isPct?'Δ MoM pp':'Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`)}
+h+='</tr></thead><tbody>';
+SC_DIMS.prodGroup.items.forEach(it=>{const sd=it.id.charCodeAt(0);
+const av=rd(sd+1,0.92,0.06),dos=Math.round(rd(sd+2,48,0.4)),to=Math.round(rd(sd+3,55,0.4)),sv=rd(sd+4,3000000,0.6),os=rd(sd+5,360000,0.5),age=rd(sd+6,145000,0.6),wr=rd(sd+7,85000,0.6),fa=rd(sd+8,0.74,0.15);
+h+=`<tr><td><span class="dot" style="background:${it.c}"></span>${it.n}</td>`;
+h+=`<td class="num ${heat(av)}">${fmt(av,'pct')}</td>${dCell(rpp(sd+10),' pp')}${dCell(rpp(sd+11),' pp')}`;
+h+=`<td class="num">${dos} d</td>${dCell(rdelta(sd+12))}${dCell(rdelta(sd+13))}`;
+h+=`<td class="num">${to} d</td>${dCell(rdelta(sd+14))}${dCell(rdelta(sd+15))}`;
+h+=`<td class="num">${fmt(sv,'eur')}</td>${dCell(rdelta(sd+16))}${dCell(rdelta(sd+17))}`;
+h+=`<td class="num">${fmt(os,'eur')}</td>${dCell(rdelta(sd+18))}${dCell(rdelta(sd+19))}`;
+h+=`<td class="num">${fmt(age,'eur')}</td>${dCell(rdelta(sd+20))}${dCell(rdelta(sd+21))}`;
+h+=`<td class="num">${fmt(wr,'eur')}</td>${dCell(rdelta(sd+22))}${dCell(rdelta(sd+23))}`;
+h+=`<td class="num ${heat(fa)}">${fmt(fa,'pct')}</td>${dCell(rpp(sd+24),' pp')}${dCell(rpp(sd+25),' pp')}`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+// Per Warehouse
+h+='<div class="tw"><h3>Inventory — Per Warehouse (MTD)</h3><table class="st"><thead><tr><th>Warehouse</th>';
+['Stock Value','Days of Supply','Inv. Turnover (d)','Storage Util %','Age 180+ d','Write-off Risk','Slow Movers %'].forEach(c=>h+=`<th class="num">${c}</th>`);h+='</tr></thead><tbody>';
+WAREHOUSES.forEach(w=>{const sd=w.id.charCodeAt(0)+400;
+h+=`<tr><td><span class="dot" style="background:${w.c}"></span>${w.n}</td>`;
+h+=`<td class="num">${fmt(rd(sd+1,4000000,0.5),'eur')}</td><td class="num">${Math.round(rd(sd+2,48,0.3))} d</td><td class="num">${Math.round(rd(sd+3,55,0.3))} d</td><td class="num">${fmt(rd(sd+4,0.78,0.15),'pct')}</td><td class="num">${fmt(rd(sd+5,180000,0.5),'eur')}</td><td class="num">${fmt(rd(sd+6,100000,0.5),'eur')}</td><td class="num">${fmt(rd(sd+7,0.08,0.4),'pct')}</td></tr>`;
+});h+='</tbody></table></div>';
+h+='<div class="sec-title">Inventory Trends — last 90 days</div>';
+h+='<div class="cg2"><div class="cb"><h3>Availability D2C % by Product Group <span class="b">90d</span></h3><canvas id="sc-av"></canvas></div><div class="cb"><h3>Days of Supply by Product Group <span class="b">90d</span></h3><canvas id="sc-dos"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Stock Value (€) by Producer <span class="b">90d</span></h3><canvas id="sc-sv"></canvas></div><div class="cb"><h3>Inv. Turnover (d) by Producer <span class="b">90d</span></h3><canvas id="sc-to"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Write-off Risk (€) by Warehouse <span class="b">90d</span></h3><canvas id="sc-wr"></canvas></div><div class="cb"><h3>Age 180+ Days (€) by Producer <span class="b">90d</span></h3><canvas id="sc-age"></canvas></div></div>';
+h+='</div>'; // end sc-inv
+
+// ================================================
+// SUB-TAB 2: PROCUREMENT
+// ================================================
+h+='<div id="sc-proc" style="display:none">';
+h+='<div class="cg4">'+[{l:'Lead Time avg',v:'32 d',d:'-3 d',p:1},{l:'PO On-Time %',v:'88.0%',d:'+1.5 pp',p:1},{l:'Open PO Value',v:'18.5M €',d:'+12%',p:0},{l:'Procurement Savings MTD',v:'420k €',d:'+18%',p:1}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val">${k.v}</div><div class="delta ${k.p?'pos':'neg'}">${k.d}</div></div>`).join('')+'</div>';
+// Per Producer
+h+='<div class="tw"><h3>Procurement — Per Producer (MTD · WoW + MoM)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Producer</th>';
+['Supplier Lead Time (d)','PO On-Time %','Defect Rate %','Open PO Value (€)','PPV %','MOQ Overstock (€)','Payment Terms Compliance %','Procurement Savings (€)'].forEach(c=>h+=`<th class="num" colspan="3">${c}</th>`);
+h+='</tr><tr>';
+for(let i=0;i<8;i++){const isPct=[1,2,4,6].includes(i);['Value',isPct?'Δ WoW pp':'Δ WoW',isPct?'Δ MoM pp':'Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`)}
+h+='</tr></thead><tbody>';
+SC_DIMS.producer.items.forEach(it=>{const sd=it.id.charCodeAt(0)+500;
+const lt=Math.round(rd(sd+1,32,0.4)),po=rd(sd+2,0.88,0.1),df=rd(sd+3,0.014,0.6),op=rd(sd+4,4600000,0.7),ppv=rd(sd+5,0.012,0.7),moq=rd(sd+6,245000,0.6),pt=rd(sd+7,0.87,0.08),sv=rd(sd+8,105000,0.5);
+h+=`<tr><td><span class="dot" style="background:${it.c}"></span>${it.n}</td>`;
+h+=`<td class="num ${lt<=30?'heat-g':lt<=45?'heat-y':'heat-r'}">${lt} d</td>${dCell(rdelta(sd+10))}${dCell(rdelta(sd+11))}`;
+h+=`<td class="num ${heat(po)}">${fmt(po,'pct')}</td>${dCell(rpp(sd+12),' pp')}${dCell(rpp(sd+13),' pp')}`;
+h+=`<td class="num ${df<0.01?'heat-g':df<0.02?'heat-y':'heat-r'}">${fmt(df,'pct')}</td>${dCell(rpp(sd+14),' pp')}${dCell(rpp(sd+15),' pp')}`;
+h+=`<td class="num">${fmt(op,'eur')}</td>${dCell(rdelta(sd+16))}${dCell(rdelta(sd+17))}`;
+h+=`<td class="num ${ppv<0.01?'heat-g':ppv<0.02?'heat-y':'heat-r'}">${fmt(ppv,'pct')}</td>${dCell(rpp(sd+18),' pp')}${dCell(rpp(sd+19),' pp')}`;
+h+=`<td class="num">${fmt(moq,'eur')}</td>${dCell(rdelta(sd+20))}${dCell(rdelta(sd+21))}`;
+h+=`<td class="num ${heat(pt)}">${fmt(pt,'pct')}</td>${dCell(rpp(sd+22),' pp')}${dCell(rpp(sd+23),' pp')}`;
+h+=`<td class="num">${fmt(sv,'eur')}</td>${dCell(rdelta(sd+24))}${dCell(rdelta(sd+25))}`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+// Per Buyer
+h+='<div class="tw"><h3>Procurement — Per Buyer (MTD · WoW + MoM)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Buyer</th>';
+['# Active Suppliers','Open PO Value (€)','PPV %','Payment Terms %','Procurement Savings (€)','Approval Cycle Time (h)'].forEach(c=>h+=`<th class="num" colspan="3">${c}</th>`);
+h+='</tr><tr>';
+for(let i=0;i<6;i++){const isPct=[2,3].includes(i);['Value',isPct?'Δ WoW pp':'Δ WoW',isPct?'Δ MoM pp':'Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`)}
+h+='</tr></thead><tbody>';
+BUYERS.forEach(b=>{const sd=b.id.charCodeAt(0)+600;
+const sup=Math.round(rd(sd+1,18,0.4)),op=rd(sd+2,3700000,0.5),ppv=rd(sd+3,0.012,0.7),pt=rd(sd+4,0.87,0.08),sv=rd(sd+5,84000,0.5),at=rd(sd+6,18,0.5);
+h+=`<tr><td><span class="dot" style="background:${b.c}"></span>${b.n}</td>`;
+h+=`<td class="num">${sup}</td>${dCell(rdelta(sd+10))}${dCell(rdelta(sd+11))}`;
+h+=`<td class="num">${fmt(op,'eur')}</td>${dCell(rdelta(sd+12))}${dCell(rdelta(sd+13))}`;
+h+=`<td class="num ${ppv<0.01?'heat-g':ppv<0.02?'heat-y':'heat-r'}">${fmt(ppv,'pct')}</td>${dCell(rpp(sd+14),' pp')}${dCell(rpp(sd+15),' pp')}`;
+h+=`<td class="num ${heat(pt)}">${fmt(pt,'pct')}</td>${dCell(rpp(sd+16),' pp')}${dCell(rpp(sd+17),' pp')}`;
+h+=`<td class="num">${fmt(sv,'eur')}</td>${dCell(rdelta(sd+18))}${dCell(rdelta(sd+19))}`;
+h+=`<td class="num ${at<=12?'heat-g':at<=24?'heat-y':'heat-r'}">${at.toFixed(1)} h</td>${dCell(rdelta(sd+20))}${dCell(rdelta(sd+21))}`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+h+='<div class="diff" style="background:#def7ec;border-color:#0e9f6e;color:#065f46"><strong>📊 Procurement insights:</strong> <strong>Vilgain MNF Products</strong> nejlepší lead time (28d) + 92% on-time. <strong>3rd Party</strong> 8% defect rate red zone → consolidovat dodavatele. <strong>Katka</strong> top procurement savings (lídr buyer team).</div>';
+h+='<div class="sec-title">Procurement Trends — last 90 days</div>';
+h+='<div class="cg2"><div class="cb"><h3>Supplier Lead Time (d) by Producer <span class="b">90d</span></h3><canvas id="sc-lt"></canvas></div><div class="cb"><h3>PO On-Time % by Producer <span class="b">90d</span></h3><canvas id="sc-po"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Defect Rate % by Producer <span class="b">90d</span></h3><canvas id="sc-df"></canvas></div><div class="cb"><h3>Open PO Value by Producer <span class="b">90d</span></h3><canvas id="sc-op"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Procurement Savings by Buyer <span class="b">90d</span></h3><canvas id="sc-sav"></canvas></div><div class="cb"><h3>Purchase Price Variance % by Producer <span class="b">90d</span></h3><canvas id="sc-ppv"></canvas></div></div>';
+h+='</div>'; // end sc-proc
+
+// ================================================
+// SUB-TAB 3: PLANNING
+// ================================================
+h+='<div id="sc-plan" style="display:none">';
+h+='<div class="cg4">'+[{l:'Forecast Accuracy',v:'74.0%',d:'+1.8 pp',p:1},{l:'Replenishment Cycle',v:'3.6 d',d:'-0.2 d',p:1},{l:'Lost Revenue MTD',v:'63.8k €',d:'-7.3%',p:1},{l:'Lost Profit MTD',v:'28.7k €',d:'-9.1%',p:1}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val">${k.v}</div><div class="delta ${k.p?'pos':'neg'}">${k.d}</div></div>`).join('')+'</div>';
+// Per Product Group
+h+='<div class="tw"><h3>Planning — Per Product Group (MTD · WoW + MoM)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Product Group</th>';
+['Forecast Accuracy %','Replenishment Cycle (d)','Lost Revenue (€)','Lost Profit (€)','Stockout Days','Demand Variability'].forEach(c=>h+=`<th class="num" colspan="3">${c}</th>`);
+h+='</tr><tr>';
+for(let i=0;i<6;i++){const isPct=[0].includes(i);['Value',isPct?'Δ WoW pp':'Δ WoW',isPct?'Δ MoM pp':'Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`)}
+h+='</tr></thead><tbody>';
+SC_DIMS.prodGroup.items.forEach(it=>{const sd=it.id.charCodeAt(0)+700;
+const fa=rd(sd+1,0.74,0.15),rc=rd(sd+2,3.6,0.3),lr=rd(sd+3,16000,0.5),lp=rd(sd+4,7200,0.5),so=Math.round(rd(sd+5,4,0.5)),dv=rd(sd+6,0.18,0.4);
+h+=`<tr><td><span class="dot" style="background:${it.c}"></span>${it.n}</td>`;
+h+=`<td class="num ${heat(fa)}">${fmt(fa,'pct')}</td>${dCell(rpp(sd+10),' pp')}${dCell(rpp(sd+11),' pp')}`;
+h+=`<td class="num ${rc<=3?'heat-g':rc<=5?'heat-y':'heat-r'}">${rc.toFixed(1)} d</td>${dCell(rdelta(sd+12))}${dCell(rdelta(sd+13))}`;
+h+=`<td class="num">${fmt(lr,'eur')}</td>${dCell(rdelta(sd+14))}${dCell(rdelta(sd+15))}`;
+h+=`<td class="num">${fmt(lp,'eur')}</td>${dCell(rdelta(sd+16))}${dCell(rdelta(sd+17))}`;
+h+=`<td class="num ${so<=2?'heat-g':so<=5?'heat-y':'heat-r'}">${so} d</td>${dCell(rdelta(sd+18))}${dCell(rdelta(sd+19))}`;
+h+=`<td class="num">${fmt(dv,'pct')}</td>${dCell(rpp(sd+20),' pp')}${dCell(rpp(sd+21),' pp')}`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+// Top Lost Revenue Categories
+h+='<div class="tw"><h3>Lost Revenue — Top Categories Drilldown (MTD)</h3><table class="st"><thead><tr><th>Category</th>';
+['Lost Revenue (€)','Lost Profit (€)','Forecast Accuracy %','Stockout Frequency','Top Root Cause','Recommended Action'].forEach(c=>h+=`<th class="num">${c}</th>`);h+='</tr></thead><tbody>';
+SC_CATEGORIES.slice().sort((a,b)=>b.lostRev-a.lostRev).slice(0,6).forEach(cat=>{
+const cause=cat.id==='CER'?'Spoilage / short shelf life':cat.id==='POT'?'Demand spike (campaign)':cat.id==='DOP'?'Supplier delay':cat.id==='SPV'?'New SKU launch':cat.id==='PRO'?'Capacity constraint':'Forecast miss';
+const action=cat.id==='CER'?'Better demand sensing':cat.id==='POT'?'Safety stock +15%':cat.id==='DOP'?'Dual sourcing':cat.id==='SPV'?'Launch buffer':cat.id==='PRO'?'MNF capacity boost':'Forecast model update';
+h+=`<tr><td><span class="dot" style="background:${cat.c}"></span>${cat.n}</td>`;
+h+=`<td class="num"><strong>${fmt(cat.lostRev,'eur')}</strong></td><td class="num">${fmt(cat.lostProfit,'eur')}</td><td class="num ${heat(cat.forecast)}">${fmt(cat.forecast,'pct')}</td><td class="num">${Math.round(rd(cat.id.charCodeAt(0)+800,3,0.5))} d</td><td><span style="background:#fef3c7;color:#78350f;padding:2px 6px;border-radius:3px;font-size:10px">${cause}</span></td><td><span style="background:#def7ec;color:#065f46;padding:2px 6px;border-radius:3px;font-size:10px;font-weight:600">${action}</span></td>`;
+h+='</tr>';
+});
+h+='</tbody></table></div>';
+h+='<div class="diff" style="background:#fef3c7;border-color:#c27803;color:#78350f"><strong>⚠️ Planning insights:</strong> <strong>Čerstvé potraviny</strong> #1 v lost revenue (24k€/MTD) — spoilage management. <strong>Forecast Accuracy</strong> 74% avg pod targetem 80% → ML demand forecasting model upgrade. <strong>Oblečení</strong> demand variability nejvyšší (seasonal) — safety stock formula revize.</div>';
+h+='<div class="sec-title">Planning Trends — last 90 days</div>';
+h+='<div class="cg2"><div class="cb"><h3>Forecast Accuracy % by Product Group <span class="b">90d</span></h3><canvas id="sc-fa"></canvas></div><div class="cb"><h3>Lost Revenue (€) by Producer <span class="b">90d</span></h3><canvas id="sc-lr"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Replenishment Cycle Time (d) by Warehouse <span class="b">90d</span></h3><canvas id="sc-rc"></canvas></div><div class="cb"><h3>Lost Profit (€) by Product Group <span class="b">90d</span></h3><canvas id="sc-lp"></canvas></div></div>';
+h+='</div>'; // end sc-plan
+
+// ================================================
+// SUB-TAB 4: BY CATEGORY LEVEL 1
+// ================================================
+h+='<div id="sc-cat" style="display:none">';
+h+='<div class="cg4">'+[{l:'#1 Category by Stock',v:'Proteiny',d:'3.2M €',p:1},{l:'Worst Availability',v:'Oblečení',d:'82%',p:0},{l:'Best Forecast Acc',v:'Proteiny',d:'82%',p:1},{l:'Biggest Lost Revenue',v:'Čerstvé pot.',d:'24k €',p:0}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val" style="font-size:15px">${k.v}</div><div class="delta">${k.d}</div></div>`).join('')+'</div>';
+h+='<div class="tw"><h3>Supply Chain — Per Category Level 1 (MTD · WoW + MoM · zdroj: Superset 107)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Category Level 1</th>';
+['Availability %','Days of Supply','Inv. Turnover (d)','Stock Value (€)','Overstock (€)','Age 180+ d (€)','Write-off Risk (€)','Forecast Acc %','Replenishment Cycle (d)','Lost Revenue (€)'].forEach(c=>h+=`<th class="num" colspan="3">${c}</th>`);
+h+='</tr><tr>';
+for(let i=0;i<10;i++){const isPct=[0,7].includes(i);['Value',isPct?'Δ WoW pp':'Δ WoW',isPct?'Δ MoM pp':'Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`)}
+h+='</tr></thead><tbody>';
+SC_CATEGORIES.forEach(cat=>{const sd=cat.id.charCodeAt(0)+900;
+h+=`<tr><td><span class="dot" style="background:${cat.c}"></span>${cat.n}</td>`;
+h+=`<td class="num ${heat(cat.avail)}">${fmt(cat.avail,'pct')}</td>${dCell(rpp(sd+1),' pp')}${dCell(rpp(sd+2),' pp')}`;
+h+=`<td class="num">${cat.dos} d</td>${dCell(rdelta(sd+3))}${dCell(rdelta(sd+4))}`;
+h+=`<td class="num">${cat.turnover} d</td>${dCell(rdelta(sd+5))}${dCell(rdelta(sd+6))}`;
+h+=`<td class="num">${fmt(cat.stockVal,'eur')}</td>${dCell(rdelta(sd+7))}${dCell(rdelta(sd+8))}`;
+h+=`<td class="num">${fmt(cat.overstock,'eur')}</td>${dCell(rdelta(sd+9))}${dCell(rdelta(sd+10))}`;
+h+=`<td class="num">${fmt(cat.age180,'eur')}</td>${dCell(rdelta(sd+11))}${dCell(rdelta(sd+12))}`;
+h+=`<td class="num">${fmt(cat.writeoffRisk,'eur')}</td>${dCell(rdelta(sd+13))}${dCell(rdelta(sd+14))}`;
+h+=`<td class="num ${heat(cat.forecast)}">${fmt(cat.forecast,'pct')}</td>${dCell(rpp(sd+15),' pp')}${dCell(rpp(sd+16),' pp')}`;
+h+=`<td class="num ${cat.replCycle<=3?'heat-g':cat.replCycle<=7?'heat-y':'heat-r'}">${cat.replCycle.toFixed(1)} d</td>${dCell(rdelta(sd+17))}${dCell(rdelta(sd+18))}`;
+h+=`<td class="num">${fmt(cat.lostRev,'eur')}</td>${dCell(rdelta(sd+19))}${dCell(rdelta(sd+20))}`;
+h+='</tr>';
+});
+// Summary row
+const totSV=SC_CATEGORIES.reduce((a,c)=>a+c.stockVal,0);
+const totLR=SC_CATEGORIES.reduce((a,c)=>a+c.lostRev,0);
+h+=`<tr style="background:#fafbfc;font-weight:700"><td>Σ Summary (${SC_CATEGORIES.length} cat)</td>`;
+h+=`<td class="num heat-y">89.4%</td>${dCell(0.3,' pp')}${dCell(0.8,' pp')}`;
+h+=`<td class="num">~70 d avg</td>${dCell(1.2)}${dCell(2.5)}`;
+h+=`<td class="num">~92 d avg</td>${dCell(0.8)}${dCell(1.8)}`;
+h+=`<td class="num"><strong>${fmt(totSV,'eur')}</strong></td>${dCell(-1.0)}${dCell(2.4)}`;
+h+=`<td class="num">${fmt(1720000,'eur')}</td>${dCell(-3.2)}${dCell(-1.8)}`;
+h+=`<td class="num">${fmt(739000,'eur')}</td>${dCell(-2.0)}${dCell(-5.0)}`;
+h+=`<td class="num">${fmt(331000,'eur')}</td>${dCell(-1.5)}${dCell(-3.0)}`;
+h+=`<td class="num heat-y">66.7%</td>${dCell(1.2,' pp')}${dCell(2.5,' pp')}`;
+h+=`<td class="num heat-y">5.6 d</td>${dCell(-0.4)}${dCell(-0.8)}`;
+h+=`<td class="num"><strong>${fmt(totLR,'eur')}</strong></td>${dCell(-7.3)}${dCell(-12.0)}`;
+h+='</tr></tbody></table></div>';
+h+='<div class="diff" style="background:#fde8e8;border-color:#e02424;color:#7f1d1d"><strong>🚨 Category insights:</strong> <strong>Čerstvé potraviny</strong> 85% availability (red) + 24k€ lost rev → krizová priorita, spoilage + demand sensing. <strong>Oblečení</strong> 180 dní DoS = excess inventory 120k€ age 180+ → fire-sale plán. <strong>Proteiny</strong> = best practice (96% avail, 82% forecast) → benchmark.</div>';
+h+='<div class="sec-title">Category Trends — last 90 days</div>';
+h+='<div class="cg2"><div class="cb"><h3>Availability % by Category <span class="b">90d</span></h3><canvas id="sc-cat-av"></canvas></div><div class="cb"><h3>Days of Supply by Category <span class="b">90d</span></h3><canvas id="sc-cat-dos"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Stock Value (€) by Category <span class="b">90d</span></h3><canvas id="sc-cat-sv"></canvas></div><div class="cb"><h3>Forecast Accuracy % by Category <span class="b">90d</span></h3><canvas id="sc-cat-fa"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Lost Revenue (€) by Category <span class="b">90d</span></h3><canvas id="sc-cat-lr"></canvas></div><div class="cb"><h3>Write-off Risk (€) by Category <span class="b">90d</span></h3><canvas id="sc-cat-wr"></canvas></div></div>';
+h+='</div>'; // end sc-cat
+
+div.innerHTML=h;
+
+setTimeout(()=>{
+// Inventory charts
+drawTrend('sc-av','pct',SC_DIMS.prodGroup.items.map(i=>({l:i.n,c:i.c,b:0.92})));
+drawTrend('sc-dos','days',SC_DIMS.prodGroup.items.map(i=>({l:i.n,c:i.c,b:48})));
+drawTrend('sc-sv','eur',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:3000000})));
+drawTrend('sc-to','days',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:55})));
+drawTrend('sc-wr','eur',WAREHOUSES.map(w=>({l:w.n,c:w.c,b:100000})));
+drawTrend('sc-age','eur',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:145000})));
+// Procurement charts
+drawTrend('sc-lt','dec',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:32})));
+drawTrend('sc-po','pct',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:0.88})));
+drawTrend('sc-df','pct',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:0.014})));
+drawTrend('sc-op','eur',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:4600000})));
+drawTrend('sc-sav','eur',BUYERS.map(b=>({l:b.n,c:b.c,b:84000})));
+drawTrend('sc-ppv','pct',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:0.012})));
+// Planning charts
+drawTrend('sc-fa','pct',SC_DIMS.prodGroup.items.map(i=>({l:i.n,c:i.c,b:0.74})));
+drawTrend('sc-lr','eur',SC_DIMS.producer.items.map(i=>({l:i.n,c:i.c,b:35000})));
+drawTrend('sc-rc','dec',WAREHOUSES.map(w=>({l:w.n,c:w.c,b:3.6})));
+drawTrend('sc-lp','eur',SC_DIMS.prodGroup.items.map(i=>({l:i.n,c:i.c,b:18000})));
+// Category charts
+drawTrend('sc-cat-av','pct',SC_CATEGORIES.map(c=>({l:c.n,c:c.c,b:c.avail})));
+drawTrend('sc-cat-dos','days',SC_CATEGORIES.map(c=>({l:c.n,c:c.c,b:c.dos})));
+drawTrend('sc-cat-sv','eur',SC_CATEGORIES.map(c=>({l:c.n,c:c.c,b:c.stockVal/30})));
+drawTrend('sc-cat-fa','pct',SC_CATEGORIES.map(c=>({l:c.n,c:c.c,b:c.forecast})));
+drawTrend('sc-cat-lr','eur',SC_CATEGORIES.map(c=>({l:c.n,c:c.c,b:c.lostRev/30})));
+drawTrend('sc-cat-wr','eur',SC_CATEGORIES.map(c=>({l:c.n,c:c.c,b:c.writeoffRisk/30})));
+},50);
+}
+
+function renderMNF(){
+const div=document.getElementById('t-mnf');if(div.dataset.r)return;div.dataset.r=1;
+let h='<div class="diff"><strong>Změny vs. dnešní 237:</strong> přejmenováno z "Production" · per-line metriky · WoW + MoM na všech položkách · <strong>odebráno</strong> OEE, Quality, Scrap, Batch Yield, On-Time, Downtime (data zatím nedostupná, roadmap: MES integrace)</div>';
+h+='<div class="cg4">'+[{l:'Total MNF Value',v:'457k €',d:'-12.1%',p:0},{l:'Output Units MTD',v:'1.24M',d:'+8.2%',p:1},{l:'Wages / MNF Value',v:'12.5%',d:'+1.2 pp',p:0},{l:'Cost per Unit',v:'18.40 €',d:'-1.8%',p:1}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val">${k.v}</div><div class="delta ${k.p?'pos':'neg'}">${k.d}</div></div>`).join('')+'</div>';
+h+='<div class="tw"><h3>Manufacturing — Per Production Line (MTD · WoW + MoM na všech položkách)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Line</th>';
+h+='<th class="num" colspan="3">Output Units</th>';
+h+='<th class="num" colspan="3">Availability %</th>';
+h+='<th class="num" colspan="3">Performance %</th>';
+h+='<th class="num" colspan="3">Cost / Unit (€)</th>';
+h+='<th class="num" colspan="3">Wages % of MNF Value</th>';
+h+='<th class="num" colspan="3">OPS FTEs %</th>';
+h+='</tr><tr>';
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Output
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Availability
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Performance
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Cost
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Wages
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // OPS FTEs
+h+='</tr></thead><tbody>';
+MNF_LINES.forEach(l=>{const sd=l.id.charCodeAt(0);
+const out=rd(sd+1,310000,0.4);
+const avail=rd(sd+3,0.92,0.06);
+const perf=rd(sd+4,0.88,0.08);
+const cost=rd(sd+9,18.4,0.3);
+const wages=rd(sd+11,0.125,0.2);
+const fte=rd(sd+12,0.068,0.3);
+h+=`<tr><td><span class="dot" style="background:${l.c}"></span>Line ${l.id.slice(1)} — ${l.n}</td>`;
+h+=`<td class="num">${fmt(out,'num')}</td>${dCell(rdelta(sd+20))}${dCell(rdelta(sd+21))}`;
+h+=`<td class="num ${heat(avail)}">${fmt(avail,'pct')}</td>${dCell(rpp(sd+24),' pp')}${dCell(rpp(sd+25),' pp')}`;
+h+=`<td class="num ${heat(perf)}">${fmt(perf,'pct')}</td>${dCell(rpp(sd+26),' pp')}${dCell(rpp(sd+27),' pp')}`;
+h+=`<td class="num">${cost.toFixed(2)} €</td>${dCell(rdelta(sd+28))}${dCell(rdelta(sd+29))}`;
+h+=`<td class="num ${wages<0.12?'heat-g':wages<0.15?'heat-y':'heat-r'}">${fmt(wages,'pct')}</td>${dCell(rpp(sd+30),' pp')}${dCell(rpp(sd+31),' pp')}`;
+h+=`<td class="num">${fmt(fte,'pct')}</td>${dCell(rpp(sd+32),' pp')}${dCell(rpp(sd+33),' pp')}`;
+h+='</tr>';
+});
+// Summary
+h+=`<tr style="background:#fafbfc;font-weight:700"><td>Σ Summary</td>`;
+h+=`<td class="num">1.24M</td>${dCell(8.2)}${dCell(12.5)}`;
+h+=`<td class="num heat-g">92.0%</td>${dCell(1.5,' pp')}${dCell(2.8,' pp')}`;
+h+=`<td class="num heat-y">88.0%</td>${dCell(1.2,' pp')}${dCell(2.0,' pp')}`;
+h+=`<td class="num">18.40 €</td>${dCell(-1.8)}${dCell(-3.5)}`;
+h+=`<td class="num heat-y">12.5%</td>${dCell(1.2,' pp')}${dCell(0.8,' pp')}`;
+h+=`<td class="num">6.8%</td>${dCell(0.5,' pp')}${dCell(0.8,' pp')}`;
+h+='</tr></tbody></table></div>';
+
+h+='<div class="diff" style="background:#fef3c7;border-color:#c27803;color:#78350f"><strong>⚠️ Data gap (roadmap):</strong> OEE, Quality %, Scrap Rate %, Batch Yield %, On-Time Production %, Downtime Hours zatím netrackovány — doporučuji <strong>MES integraci</strong> (Siemens / SAP ME / Tulip) pro real-time quality + downtime + OEE. Investice ~5-15M Kč, payback ~12-18m přes OEE +10-15 pp.</div>';
+
+h+='<div class="sec-title">Production Trends — last 90 days</div>';
+h+='<div class="cg2"><div class="cb"><h3>Output Units by Line <span class="b">90d</span></h3><canvas id="mnf-out"></canvas></div><div class="cb"><h3>Availability % <span class="b">90d</span></h3><canvas id="mnf-av"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Performance % <span class="b">90d</span></h3><canvas id="mnf-perf"></canvas></div><div class="cb"><h3>Cost per Unit (€) <span class="b">90d</span></h3><canvas id="mnf-cu"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Wages % of MNF Value <span class="b">90d</span></h3><canvas id="mnf-wg"></canvas></div><div class="cb"><h3>OPS FTEs % <span class="b">90d</span></h3><canvas id="mnf-fte"></canvas></div></div>';
+div.innerHTML=h;
+setTimeout(()=>{
+drawTrend('mnf-out','num',MNF_LINES.map(l=>({l:l.n,c:l.c,b:310000/30})));
+drawTrend('mnf-av','pct',MNF_LINES.map(l=>({l:l.n,c:l.c,b:0.92})));
+drawTrend('mnf-perf','pct',MNF_LINES.map(l=>({l:l.n,c:l.c,b:0.88})));
+drawTrend('mnf-cu','eur',MNF_LINES.map(l=>({l:l.n,c:l.c,b:18.4})));
+drawTrend('mnf-wg','pct',MNF_LINES.map(l=>({l:l.n,c:l.c,b:0.125})));
+drawTrend('mnf-fte','pct',MNF_LINES.map(l=>({l:l.n,c:l.c,b:0.068})));
+},50);
+}
+
+function renderExpansion(){
+const div=document.getElementById('t-ex');if(div.dataset.r)return;div.dataset.r=1;
+let h='<div class="diff"><strong>NOVÝ TAB · zrcadlí "02: Expansion Dashboard"</strong> — 9 markets (UK/DE/PL/HU/RO/AT/CH/COM/US) × 22 metrik z Marketing section. Drill-down link → otevře 02: Expansion pro deep-dive (Forecast & Target / BEP / Delivery time / Margin / Customer groups).</div>';
+h+='<div class="subtabs"><div class="subtab active">Overview Table</div><div class="subtab">Graphs</div><div class="subtab"><a href="#" style="color:inherit;text-decoration:none">→ Forecast & Target</a></div><div class="subtab"><a href="#" style="color:inherit;text-decoration:none">→ BEP Analysis</a></div><div class="subtab"><a href="#" style="color:inherit;text-decoration:none">→ Margin Analysis</a></div></div>';
+h+='<div class="cg4">'+[{l:'Total Revenue MTD',v:'170k €',d:'+11.3%',p:1},{l:'Active Markets',v:'9',d:'+1',p:1},{l:'GM3 % avg',v:'29.0%',d:'+4.1 pp',p:1},{l:'CAC avg',v:'12 €',d:'-25.6%',p:1}].map(k=>`<div class="kpi"><div class="lab">${k.l}</div><div class="val">${k.v}</div><div class="delta ${k.p?'pos':'neg'}">${k.d}</div></div>`).join('')+'</div>';
+const EXP_WEST_D=EXP_MARKETS.filter(m=>['UK','DE','AT','CH','COM','US'].includes(m.id));
+const EXP_EAST_D=EXP_MARKETS.filter(m=>['PL','HU','RO'].includes(m.id));
+
+// =========================================================
+// TABLE 1: SALES METRICS — Per Market (East/West split)
+// =========================================================
+h+='<div class="tw"><h3>1) Sales Metrics — Per Market (MTD · WoW + MoM · vs Target + vs FRC)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Market</th>';
+h+='<th class="num" colspan="5">Revenue (€)</th>';
+h+='<th class="num" rowspan="2">Target €</th>';
+h+='<th class="num" rowspan="2">Forecast €</th>';
+h+='<th class="num" colspan="3"># Orders</th>';
+h+='<th class="num" colspan="3">AOV (€)</th>';
+h+='<th class="num" colspan="3">GM1 (€)</th>';
+h+='<th class="num" colspan="5">GM1 %</th>';
+h+='<th class="num" colspan="3">GM3 %</th>';
+h+='</tr><tr>';
+['Value','Δ WoW','Δ MoM','% vs Target','% vs FRC'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Revenue
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Orders
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // AOV
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // GM1 €
+['Value','Δ WoW pp','Δ MoM pp','% vs Target','% vs FRC'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // GM1 %
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // GM3 %
+h+='</tr></thead><tbody>';
+function renderExpSalesRow(em){const sd=em.id.charCodeAt(0);
+const rev=em.rev*3;
+const tgtP=rd(sd+1,1.0,0.3);const fcP=rd(sd+2,1.0,0.3);
+const tgt=rev/Math.max(0.3,tgtP);const fc=rev/Math.max(0.3,fcP);
+const orders=Math.round(em.rev/55);
+const aov=Math.round(rd(sd+5,58,0.3));
+const gmPct=rd(sd+3,0.53,0.1);
+const gm=rev*gmPct;
+const gmPctTgt=0.52;const gmPctFc=0.51;
+const gmPctVsTgt=gmPct/gmPctTgt;const gmPctVsFc=gmPct/gmPctFc;
+const gm3=rd(sd+4,0.28,0.3);
+let r=`<tr><td><span class="flag">${em.f}</span>${em.n}</td>`;
+// Revenue
+r+=`<td class="num">${fmt(rev,'eur')}</td>${dCell(rdelta(sd+20))}${dCell(rdelta(sd+30))}<td class="num ${heat(tgtP)}">${fmt(tgtP,'pct')}</td><td class="num ${heat(fcP)}">${fmt(fcP,'pct')}</td>`;
+// Target / Forecast values
+r+=`<td class="num">${fmt(tgt,'eur')}</td><td class="num">${fmt(fc,'eur')}</td>`;
+// # Orders
+r+=`<td class="num">${fmt(orders,'num')}</td>${dCell(rdelta(sd+21))}${dCell(rdelta(sd+31))}`;
+// AOV
+r+=`<td class="num">${aov} €</td>${dCell(rdelta(sd+22))}${dCell(rdelta(sd+32))}`;
+// GM1 €
+r+=`<td class="num">${fmt(gm,'eur')}</td>${dCell(rdelta(sd+23))}${dCell(rdelta(sd+33))}`;
+// GM1 %
+r+=`<td class="num">${fmt(gmPct,'pct')}</td>${dCell(rpp(sd+24),' pp')}${dCell(rpp(sd+34),' pp')}<td class="num ${heat(gmPctVsTgt)}">${fmt(gmPctVsTgt,'pct')}</td><td class="num ${heat(gmPctVsFc)}">${fmt(gmPctVsFc,'pct')}</td>`;
+// GM3 %
+r+=`<td class="num">${fmt(gm3,'pct')}</td>${dCell(rpp(sd+25),' pp')}${dCell(rpp(sd+35),' pp')}`;
+r+='</tr>';
+return r;
+}
+// West group
+h+=`<tr style="background:#eef2ff"><td colspan="26" style="font-weight:700;padding:8px 12px;color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.5px">🌍 West Europe / Global · ${EXP_WEST_D.length} markets</td></tr>`;
+EXP_WEST_D.forEach(em=>h+=renderExpSalesRow(em));
+// East group
+h+=`<tr style="background:#fef3c7"><td colspan="26" style="font-weight:700;padding:8px 12px;color:#78350f;font-size:11px;text-transform:uppercase;letter-spacing:.5px">📍 East Europe / CEE · ${EXP_EAST_D.length} markets</td></tr>`;
+EXP_EAST_D.forEach(em=>h+=renderExpSalesRow(em));
+h+='</tbody></table></div>';
+
+// =========================================================
+// TABLE 2: MARKETING METRICS — Per Market (East/West split)
+// =========================================================
+h+='<div class="tw"><h3>2) Marketing Metrics — Per Market (MTD · WoW + MoM na všech položkách · PNO vs Target + vs FRC)</h3><table class="st"><thead>';
+h+='<tr><th rowspan="2">Market</th>';
+h+='<th class="num" colspan="3">Traffic (GA Sessions)</th>';
+h+='<th class="num" colspan="3">CR %</th>';
+h+='<th class="num" colspan="3">CAC (€)</th>';
+h+='<th class="num" colspan="3">CLTV (€)</th>';
+h+='<th class="num" colspan="5">PNO %</th>';
+h+='<th class="num" colspan="3">New Customers</th>';
+h+='<th class="num" colspan="3">New Customers %</th>';
+h+='<th class="num" colspan="3">Returning Customers %</th>';
+h+='<th class="num" colspan="3">Instagram Followers</th>';
+h+='</tr><tr>';
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Traffic
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // CR
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // CAC
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // CLTV
+['Value','Δ WoW pp','Δ MoM pp','% vs Target','% vs FRC'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // PNO
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // New Cust
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // New %
+['Value','Δ WoW pp','Δ MoM pp'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // Returning %
+['Value','Δ WoW','Δ MoM'].forEach(c=>h+=`<th class="num" style="font-size:9.5px">${c}</th>`); // IG
+h+='</tr></thead><tbody>';
+function renderExpMarketingRow(em){const sd=em.id.charCodeAt(0)+100;
+const traffic=em.rev*60;
+const cr=rd(sd+1,0.045,0.3);
+const cac=Math.round(rd(sd+2,12,0.6));
+const cltv=Math.round(rd(sd+3,82,0.4));
+const pno=rd(sd+4,0.092,0.4);
+const pnoTgt=0.10;const pnoFc=0.095;
+const pnoVsTgt=pnoTgt/pno;const pnoVsFc=pnoFc/pno; // PNO lower=better, inverse ratio
+const newC=Math.round(em.rev*0.05);
+const newPct=rd(sd+5,0.48,0.2);
+const retPct=rd(sd+6,0.52,0.2);
+const ig=Math.round(rd(sd+7,em.rev*1.5));
+let r=`<tr><td><span class="flag">${em.f}</span>${em.n}</td>`;
+// Traffic
+r+=`<td class="num">${fmt(traffic,'num')}</td>${dCell(rdelta(sd+10))}${dCell(rdelta(sd+20))}`;
+// CR %
+r+=`<td class="num ${cr>=0.04?'heat-g':cr>=0.025?'heat-y':'heat-r'}">${fmt(cr,'pct')}</td>${dCell(rpp(sd+11),' pp')}${dCell(rpp(sd+21),' pp')}`;
+// CAC
+r+=`<td class="num ${cac<=12?'heat-g':cac<=18?'heat-y':'heat-r'}">${cac} €</td>${dCell(rdelta(sd+12))}${dCell(rdelta(sd+22))}`;
+// CLTV
+r+=`<td class="num">${cltv} €</td>${dCell(rdelta(sd+13))}${dCell(rdelta(sd+23))}`;
+// PNO %
+r+=`<td class="num ${pno<=0.08?'heat-g':pno<=0.12?'heat-y':'heat-r'}">${fmt(pno,'pct')}</td>${dCell(rpp(sd+14),' pp')}${dCell(rpp(sd+24),' pp')}<td class="num ${heat(pnoVsTgt)}">${fmt(pnoVsTgt,'pct')}</td><td class="num ${heat(pnoVsFc)}">${fmt(pnoVsFc,'pct')}</td>`;
+// New Customers
+r+=`<td class="num">${fmt(newC,'num')}</td>${dCell(rdelta(sd+15))}${dCell(rdelta(sd+25))}`;
+// New %
+r+=`<td class="num">${fmt(newPct,'pct')}</td>${dCell(rpp(sd+16),' pp')}${dCell(rpp(sd+26),' pp')}`;
+// Returning %
+r+=`<td class="num">${fmt(retPct,'pct')}</td>${dCell(rpp(sd+17),' pp')}${dCell(rpp(sd+27),' pp')}`;
+// IG
+r+=`<td class="num">${fmt(ig,'num')}</td>${dCell(rdelta(sd+18))}${dCell(rdelta(sd+28))}`;
+r+='</tr>';
+return r;
+}
+// West group
+h+=`<tr style="background:#eef2ff"><td colspan="29" style="font-weight:700;padding:8px 12px;color:var(--accent);font-size:11px;text-transform:uppercase;letter-spacing:.5px">🌍 West Europe / Global · ${EXP_WEST_D.length} markets</td></tr>`;
+EXP_WEST_D.forEach(em=>h+=renderExpMarketingRow(em));
+// East group
+h+=`<tr style="background:#fef3c7"><td colspan="29" style="font-weight:700;padding:8px 12px;color:#78350f;font-size:11px;text-transform:uppercase;letter-spacing:.5px">📍 East Europe / CEE · ${EXP_EAST_D.length} markets</td></tr>`;
+EXP_EAST_D.forEach(em=>h+=renderExpMarketingRow(em));
+h+='</tbody></table></div>';
+h+='<div class="sec-title">Expansion Trends — last 90 days</div>';
+h+='<div class="cg2"><div class="cb"><h3>Revenue by Market <span class="b">90d</span></h3><canvas id="ex-rev"></canvas></div><div class="cb"><h3>GM1 % by Market <span class="b">90d</span></h3><canvas id="ex-gm1"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>GM3 % by Market <span class="b">90d</span></h3><canvas id="ex-gm3"></canvas></div><div class="cb"><h3>AOV by Market <span class="b">90d</span></h3><canvas id="ex-aov"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>CAC <span class="b">90d</span></h3><canvas id="ex-cac"></canvas></div><div class="cb"><h3>CLTV <span class="b">90d</span></h3><canvas id="ex-cltv"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>CR % <span class="b">90d</span></h3><canvas id="ex-cr"></canvas></div><div class="cb"><h3>New Customers <span class="b">90d</span></h3><canvas id="ex-nc"></canvas></div></div>';
+h+='<div class="cg2"><div class="cb"><h3>Traffic GA Sessions <span class="b">90d</span></h3><canvas id="ex-tr"></canvas></div><div class="cb"><h3>Instagram Followers <span class="b">90d</span></h3><canvas id="ex-ig"></canvas></div></div>';
+div.innerHTML=h;
+setTimeout(()=>{drawTrend('ex-rev','eur',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:m.rev/30})));drawTrend('ex-gm1','pct',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:0.53})));drawTrend('ex-gm3','pct',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:0.28})));drawTrend('ex-aov','eur',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:58})));drawTrend('ex-cac','eur',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:12})));drawTrend('ex-cltv','eur',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:82})));drawTrend('ex-cr','pct',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:0.045})));drawTrend('ex-nc','num',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:m.rev*0.05/30})));drawTrend('ex-tr','num',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:m.rev*60/30})));drawTrend('ex-ig','num',EXP_MARKETS.map(m=>({l:m.n,c:m.c,b:m.rev*1.5})));},50);
+}
+</script>
+</body>
+</html>
